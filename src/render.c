@@ -147,7 +147,8 @@ static void text(sr_canvas *c, float x, float y, const char *s, uint32_t color, 
     float rs = floorf(scale + 0.5f);
     const sr_canvas *img;
     if (!s[0]) return;
-    if (fabsf(scale - rs) < 0.04f || scale < 1.0f) {
+    /* below 0.6 the face stops being legible: draw it at 1 instead */
+    if (fabsf(scale - rs) < 0.04f || scale < 0.6f) {
         sr_text_in(SR_FONT_FIXED_8X16, c, x, y, s, color, alpha, (int)(rs < 1.0f ? 1.0f : rs));
         return;
     }
@@ -1156,7 +1157,11 @@ static void stat_box(ctx *x, float bx, float by, float bw, float bh, const char 
     const layout *L = &x->L;
     hm_round_rect(x->c, bx, by, bw, bh, 14.0f * L->u, 0xf6eddc, 1.0f);
     hm_font_draw_center(x->c, bx + bw * 0.5f, by + bh * 0.16f, bh * 0.36f, value, TEAL_DARK, 1.0f, 0, 0);
-    text_center(x->c, bx + bw * 0.5f, by + bh * 0.66f, label, INK_SOFT, 1.0f, L->ts);
+    {
+        /* long labels in narrow boxes shrink rather than run into their neighbours */
+        float ls = fminf(L->ts, (bw - 10.0f * L->u) / (8.0f * F(strlen(label))));
+        text_center(x->c, bx + bw * 0.5f, by + bh * 0.66f, label, INK_SOFT, 1.0f, fmaxf(ls, 0.6f));
+    }
 }
 
 static void draw_stats(ctx *x)
@@ -1191,39 +1196,49 @@ static void draw_stats(ctx *x)
         if (p->distribution[i] > maxd) maxd = p->distribution[i];
     {
         float half = (cw - 72.0f * L->u) * 0.55f, rh = fminf(30.0f * L->u, (ch - (y - cy) - 30.0f * L->u) / 10.0f);
+        float bs = fmaxf(0.6f, fminf(L->ts, (rh - 2.0f) / 16.0f)); /* bar labels fit their rows */
         for (i = 0; i < HM_MAX_BALLOONS; ++i) {
             float w = fmaxf(28.0f * L->u, half * F(p->distribution[i]) / F(maxd));
             snprintf(v, sizeof(v), "%u", i);
-            text(x->c, cx + 30.0f * L->u, y + F(i) * rh + (rh - F(16 * L->ts)) * 0.5f, v, INK, 1.0f, L->ts);
+            text(x->c, cx + 30.0f * L->u, y + F(i) * rh + (rh - 16.0f * bs) * 0.5f, v, INK, 1.0f, bs);
             hm_round_rect(x->c, cx + 60.0f * L->u, y + F(i) * rh + 3.0f * L->u, w, rh - 6.0f * L->u,
                                6.0f * L->u, p->distribution[i] ? hm_balloon_color(i) : 0xd9d0c2, 1.0f);
             snprintf(v, sizeof(v), "%u", p->distribution[i]);
-            text(x->c, cx + 60.0f * L->u + w - F(text_w(v, L->ts)) - 8.0f * L->u,
-                 y + F(i) * rh + (rh - F(16 * L->ts)) * 0.5f, v, WHITE, 1.0f, L->ts);
+            text(x->c, cx + 60.0f * L->u + w - F(text_w(v, bs)) - 8.0f * L->u,
+                 y + F(i) * rh + (rh - 16.0f * bs) * 0.5f, v, WHITE, 1.0f, bs);
         }
         {
             float rx = cx + 60.0f * L->u + half + 40.0f * L->u, ry = y;
+            float avail = cx + cw - 24.0f * L->u - rx, rs, step;
             static const char *const names[HM_STATS_MODES] = {"Classic", "Sky Climb", "Daily", "Two Players"};
-            char line[96];
-            unsigned best = 0, bestc = 0;
+            char line[HM_STATS_MODES + 3][96];
+            unsigned best = 0, bestc = 0, n = 0, longest = 1;
+            /* the long form needs about 32 columns; narrow windows get a compact one */
+            bool compact = avail < 32.0f * 8.0f * L->ts;
             for (i = 0; i < HM_STATS_MODES; ++i) {
-                snprintf(line, sizeof(line), "%-12s %4u played  %4u won", names[i], p->modes[i].played, p->modes[i].won);
-                text(x->c, rx, ry, line, INK, 1.0f, L->ts);
-                ry += 26.0f * L->u;
+                if (compact) snprintf(line[n++], sizeof(line[0]), "%-11s %u/%u won", names[i], p->modes[i].won,
+                                      p->modes[i].played);
+                else snprintf(line[n++], sizeof(line[0]), "%-12s %4u played  %4u won", names[i], p->modes[i].played,
+                              p->modes[i].won);
             }
-            ry += 10.0f * L->u;
-            snprintf(line, sizeof(line), "Letter accuracy  %u%%",
+            snprintf(line[n++], sizeof(line[0]), "%s  %u%%", compact ? "Accuracy" : "Letter accuracy",
                      p->letters_guessed ? (unsigned)(p->letters_hit * 100u / p->letters_guessed) : 0u);
-            text(x->c, rx, ry, line, INK, 1.0f, L->ts);
-            ry += 26.0f * L->u;
-            snprintf(line, sizeof(line), "Hints used  %u    Yarn balls  %u", p->hints_used, p->yarn);
-            text(x->c, rx, ry, line, INK, 1.0f, L->ts);
-            ry += 26.0f * L->u;
+            snprintf(line[n++], sizeof(line[0]), compact ? "Hints %u  Yarn %u" : "Hints used  %u    Yarn balls  %u",
+                     p->hints_used, p->yarn);
             for (i = 0; i < hm_category_count() && i < HM_STATS_CATEGORIES; ++i)
                 if (p->category_wins[i] > best) best = p->category_wins[i], bestc = i;
-            if (best) snprintf(line, sizeof(line), "Favourite pack  %s (%u)", hm_category_name((int)bestc), best);
-            else snprintf(line, sizeof(line), "Favourite pack  -");
-            text(x->c, rx, ry, line, INK, 1.0f, L->ts);
+            if (best) snprintf(line[n++], sizeof(line[0]), "%s  %s", compact ? "Top pack" : "Favourite pack",
+                               hm_category_name((int)bestc));
+            else snprintf(line[n++], sizeof(line[0]), "%s  -", compact ? "Top pack" : "Favourite pack");
+            for (i = 0; i < n; ++i)
+                if (strlen(line[i]) > longest) longest = (unsigned)strlen(line[i]);
+            rs = fmaxf(0.6f, fminf(L->ts, avail / (8.0f * F(longest))));
+            step = fmaxf(26.0f * L->u, 18.0f * rs);
+            for (i = 0; i < n; ++i) {
+                if (i == HM_STATS_MODES) ry += 10.0f * L->u;
+                text(x->c, rx, ry, line[i], INK, 1.0f, rs);
+                ry += step;
+            }
         }
     }
     footer(x, "Enter or Esc to return");
