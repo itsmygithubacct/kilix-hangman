@@ -9,6 +9,8 @@
 #include <stdbool.h>
 
 bool hm_font_has(char c);
+/* Frees the cached glyph sprites. */
+void hm_font_cache_clear(void);
 float hm_font_width(const char *text, float height);
 /* Draws text with an optional outline; returns the width drawn. */
 float hm_font_draw(sr_canvas *c, float x, float y, float height, const char *text, uint32_t rgb, float alpha,

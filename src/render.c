@@ -1,5 +1,6 @@
 /* Graphics edition renderer: every screen of the app drawn with
  * soft-raster primitives, the painted art and the rounded display font. */
+#include "hm_fastdraw.h"
 #include "hm_font.h"
 #include "hm_render.h"
 #include "hm_text.h"
@@ -69,10 +70,18 @@ static void panel(sr_canvas *c, float x, float y, float w, float h, float r, uin
                   float shadow)
 {
     if (shadow > 0.0f) {
-        sr_fill_round_rect(c, x + shadow * 0.3f, y + shadow, w, h, r, SHADOW, 0.22f * alpha);
-        sr_fill_round_rect(c, x, y + shadow * 0.5f, w, h, r, SHADOW, 0.18f * alpha);
+        /* only the strip below the panel shows, so only that is drawn */
+        int cx0 = c->clip_x0, cy0 = c->clip_y0, cx1 = c->clip_x1, cy1 = c->clip_y1;
+        int band = (int)(y + h - r - 1.0f);
+        sr_canvas_set_clip(c, cx0, band > cy0 ? band : cy0, cx1 - cx0, cy1 - (band > cy0 ? band : cy0));
+        hm_round_rect(c, x + shadow * 0.3f, y + shadow, w, h, r, SHADOW, 0.22f * alpha);
+        hm_round_rect(c, x, y + shadow * 0.5f, w, h, r, SHADOW, 0.18f * alpha);
+        c->clip_x0 = cx0;
+        c->clip_y0 = cy0;
+        c->clip_x1 = cx1;
+        c->clip_y1 = cy1;
     }
-    sr_fill_round_rect(c, x, y, w, h, r, color, alpha);
+    hm_round_rect(c, x, y, w, h, r, color, alpha);
 }
 
 /* Body text uses the SDK's 8x16 bitmap face. Integer scales draw directly;
@@ -187,7 +196,10 @@ static void blit_image(ctx *x, hm_image_id id, float dx, float dy, float w, floa
     const sr_canvas *img;
     if (!src->px || w < 1.0f || h < 1.0f) return;
     img = hm_renderer_scaled(x->r, src, (int)(w + 0.5f), (int)(h + 0.5f));
-    if (img) sr_blit_alpha(x->c, img, (int)floorf(dx + 0.5f), (int)floorf(dy + 0.5f), alpha);
+    if (!img) return;
+    /* backgrounds are opaque: a straight copy is several times faster */
+    if (alpha >= 0.999f && id < HM_IMG_TITLE) sr_blit(x->c, img, (int)floorf(dx + 0.5f), (int)floorf(dy + 0.5f));
+    else sr_blit_alpha(x->c, img, (int)floorf(dx + 0.5f), (int)floorf(dy + 0.5f), alpha);
 }
 
 static bool have(ctx *x, hm_image_id id)
@@ -215,7 +227,7 @@ static void cover(ctx *x, hm_image_id id, float focus_x)
 
 static void dim(ctx *x, uint32_t color, float alpha)
 {
-    sr_fill_rect(x->c, 0, 0, F(x->L.W), F(x->L.H), color, alpha);
+    hm_fill(x->c, 0, 0, F(x->L.W), F(x->L.H), color, alpha);
 }
 
 static void yarn_icon(ctx *x, float cx, float cy, float r)
@@ -436,7 +448,7 @@ static void draw_scene(ctx *x)
     if (have(x, sprite)) {
         blit_image(x, sprite, left, top, S, S, 1.0f);
     } else {
-        sr_fill_round_rect(x->c, left + S * 0.2f, top + S * 0.55f, S * 0.6f, S * 0.4f, S * 0.08f, 0xb07a3a, 1.0f);
+        hm_round_rect(x->c, left + S * 0.2f, top + S * 0.55f, S * 0.6f, S * 0.4f, S * 0.08f, 0xb07a3a, 1.0f);
         sr_fill_circle(x->c, left + S * 0.5f, top + S * 0.4f, S * 0.2f, ORANGE, 1.0f);
     }
     /* balloons */
@@ -615,9 +627,9 @@ static void draw_tiles(ctx *x, float bx, float by, float bw, float bh)
             }
             if (!shown) {
                 face = high ? 0x3b3553 : 0xf1e7d4;
-                sr_fill_round_rect(x->c, tx, ty + th * 0.08f, t, th, t * 0.16f, SHADOW, 0.25f * p);
-                sr_fill_round_rect(x->c, tx, ty + th * (1.0f - sy) * 0.5f, t, th * sy, t * 0.16f, face, p);
-                sr_fill_round_rect(x->c, tx + t * 0.22f, ty + th * 0.74f, t * 0.56f, t * 0.08f, t * 0.04f,
+                hm_round_rect(x->c, tx, ty + th * 0.08f, t, th, t * 0.16f, SHADOW, 0.25f * p);
+                hm_round_rect(x->c, tx, ty + th * (1.0f - sy) * 0.5f, t, th * sy, t * 0.16f, face, p);
+                hm_round_rect(x->c, tx + t * 0.22f, ty + th * 0.74f, t * 0.56f, t * 0.08f, t * 0.04f,
                                    high ? 0xbfb6dd : 0xc9b79a, p * sy);
                 continue;
             }
@@ -632,8 +644,8 @@ static void draw_tiles(ctx *x, float bx, float by, float bw, float bh)
                 letter = high ? 0x0d4f4c : TEAL_DARK;
             }
             if (won) face = sr_mix(face, 0xfff3c4, 0.6f);
-            sr_fill_round_rect(x->c, tx, ty + th * 0.08f, t, th, t * 0.16f, SHADOW, 0.25f);
-            sr_fill_round_rect(x->c, tx, ty + th * (1.0f - sy) * 0.5f, t, th * sy, t * 0.16f, face, 1.0f);
+            hm_round_rect(x->c, tx, ty + th * 0.08f, t, th, t * 0.16f, SHADOW, 0.25f);
+            hm_round_rect(x->c, tx, ty + th * (1.0f - sy) * 0.5f, t, th * sy, t * 0.16f, face, 1.0f);
             sr_stroke_round_rect(x->c, tx, ty + th * (1.0f - sy) * 0.5f, t, th * sy, t * 0.16f,
                                  fmaxf(1.0f, t * 0.035f), sr_scale_rgb(letter, 1.0f), 0.35f);
             if (sy > 0.3f) {
@@ -685,9 +697,9 @@ static void draw_keyboard(ctx *x, float bx, float by, float bw, float bh, bool i
             if (since < 0.18) press = 1.0f - (float)since / 0.18f;
             kx += kw * 0.04f * press;
             ky += kh * 0.06f * press;
-            sr_fill_round_rect(x->c, kx, ky + kh * 0.07f, kw * (1.0f - 0.08f * press), kh * (1.0f - 0.08f * press),
+            hm_round_rect(x->c, kx, ky + kh * 0.07f, kw * (1.0f - 0.08f * press), kh * (1.0f - 0.08f * press),
                                k * 0.14f, SHADOW, 0.28f * a);
-            sr_fill_round_rect(x->c, kx, ky, kw * (1.0f - 0.08f * press), kh * (1.0f - 0.08f * press), k * 0.14f, face,
+            hm_round_rect(x->c, kx, ky, kw * (1.0f - 0.08f * press), kh * (1.0f - 0.08f * press), k * 0.14f, face,
                                a);
             if (cursor) {
                 float pulse = 0.6f + 0.4f * (float)sin(app->time * 6.0);
@@ -713,11 +725,11 @@ static void button(ctx *x, float bx, float by, float bw, float bh, const char *l
     if (key && key[0]) kw = hm_font_width(key, th * 0.8f) + bh * 0.35f;
     avail = bw - bh * 0.5f - (kw > 0.0f ? kw + bh * 0.2f : 0.0f);
     if (hm_font_width(label, th) > avail && avail > 0.0f) th *= avail / hm_font_width(label, th);
-    sr_fill_round_rect(x->c, bx, by + bh * 0.08f, bw, bh, bh * 0.3f, SHADOW, 0.25f);
-    sr_fill_round_rect(x->c, bx, by, bw, bh, bh * 0.3f, face, 1.0f);
+    hm_round_rect(x->c, bx, by + bh * 0.08f, bw, bh, bh * 0.3f, SHADOW, 0.25f);
+    hm_round_rect(x->c, bx, by, bw, bh, bh * 0.3f, face, 1.0f);
     if (key && key[0]) {
         float kth = bh * 0.42f * 0.8f;
-        sr_fill_round_rect(x->c, bx + bh * 0.2f, by + bh * 0.2f, kw, bh * 0.6f, bh * 0.15f,
+        hm_round_rect(x->c, bx + bh * 0.2f, by + bh * 0.2f, kw, bh * 0.6f, bh * 0.15f,
                            active ? 0xc96d17 : 0xe6d5b8, 1.0f);
         hm_font_draw_center(x->c, bx + bh * 0.2f + kw * 0.5f, by + (bh - kth) * 0.5f, kth, key,
                             active ? WHITE : INK_SOFT, 1.0f, 0, 0);
@@ -775,7 +787,7 @@ static void result_card(ctx *x)
     }
     panel(x->c, cx, cy, cw, ch, 22.0f * L->u, WHITE, p, 16.0f * L->u);
     sr_stroke_round_rect(x->c, cx, cy, cw, ch, 22.0f * L->u, 3.0f * L->u, won ? TEAL : 0x8a77b8, p);
-    sr_fill_round_rect(x->c, cx, cy, cw, 70.0f * L->u, 22.0f * L->u, won ? TEAL : 0x8a77b8, p);
+    hm_round_rect(x->c, cx, cy, cw, 70.0f * L->u, 22.0f * L->u, won ? TEAL : 0x8a77b8, p);
     sr_fill_rect(x->c, cx, cy + 46.0f * L->u, cw, 24.0f * L->u, won ? TEAL : 0x8a77b8, p);
     hm_font_draw_center(x->c, cx + cw * 0.5f, cy + 18.0f * L->u, 34.0f * L->u, head, WHITE, p, SHADOW, 2.0f * L->u);
     y = cy + 88.0f * L->u;
@@ -826,7 +838,7 @@ static void draw_play(ctx *x)
     {
         float chip_w = F(text_w(label, L->ts)) + 36.0f * L->u, chip_h = F(16 * L->ts) + 14.0f * L->u;
         char diff[48];
-        sr_fill_round_rect(x->c, L->px + 22.0f * L->u, y, chip_w, chip_h, chip_h * 0.5f, TEAL, 1.0f);
+        hm_round_rect(x->c, L->px + 22.0f * L->u, y, chip_w, chip_h, chip_h * 0.5f, TEAL, 1.0f);
         text(x->c, L->px + 22.0f * L->u + 18.0f * L->u, y + 7.0f * L->u, label, WHITE, 1.0f, L->ts);
         unsigned letters = 0, words = 1, k;
         for (k = 0; k < r->len; ++k) {
@@ -858,7 +870,7 @@ static void draw_play(ctx *x)
             char s[2] = {r->miss_order[i], 0};
             float age = (float)(app->time - app->key_at[r->miss_order[i] - 'A']);
             float pop = age < 0.3f ? 1.0f + 0.4f * (1.0f - age / 0.3f) : 1.0f;
-            sr_fill_round_rect(x->c, mx, y, mh, mh, mh * 0.25f, 0xf6d7d2, 1.0f);
+            hm_round_rect(x->c, mx, y, mh, mh, mh * 0.25f, 0xf6d7d2, 1.0f);
             hm_font_draw_center(x->c, mx + mh * 0.5f, y + mh * (0.5f - 0.27f * pop), mh * 0.54f * pop, s, RED, 1.0f, 0, 0);
             mx += mh + 6.0f * L->u;
         }
@@ -873,7 +885,7 @@ static void draw_play(ctx *x)
             if (bx2 > mx + 10.0f * L->u && r->state == HM_ROUND_PLAYING) {
                 uint32_t col = left <= 1 ? RED : left == 2 ? ORANGE : TEAL;
                 float pulse = left <= 1 && !app->settings.reduced_motion ? 0.75f + 0.25f * sinf((float)app->time * 8.0f) : 1.0f;
-                sr_fill_round_rect(x->c, bx2, y, bw2, mh, mh * 0.5f, col, pulse);
+                hm_round_rect(x->c, bx2, y, bw2, mh, mh * 0.5f, col, pulse);
                 hm_font_draw_center(x->c, bx2 + bw2 * 0.5f, y + mh * 0.25f, mh * 0.5f, b, WHITE, 1.0f, 0, 0);
             }
         }
@@ -904,7 +916,7 @@ static void draw_play(ctx *x)
     if (app->screen == HM_SCREEN_DEMO) {
         float bh = 44.0f * L->u, bw = 520.0f * L->u, bx = (F(L->W) - bw) * 0.5f, by = F(L->H) - bh - 16.0f * L->u;
         float pulse = 0.75f + 0.25f * (float)sin(app->time * 3.0);
-        sr_fill_round_rect(x->c, bx, by, bw, bh, bh * 0.5f, SHADOW, 0.75f);
+        hm_round_rect(x->c, bx, by, bw, bh, bh * 0.5f, SHADOW, 0.75f);
         hm_font_draw_center(x->c, bx + bw * 0.5f, by + bh * 0.28f, bh * 0.44f, "DEMO - PRESS ANY KEY", GOLD, pulse, 0, 0);
     }
     if (app->screen == HM_SCREEN_PLAY && r->state != HM_ROUND_PLAYING) result_card(x);
@@ -927,7 +939,7 @@ static void footer(ctx *x, const char *s)
     const layout *L = &x->L;
     float w = F(text_w(s, L->ts)) + 36.0f * L->u, h = 16.0f * L->ts + 12.0f * L->u;
     float y = F(L->H) - h - 6.0f * L->u;
-    sr_fill_round_rect(x->c, (F(L->W) - w) * 0.5f, y, w, h, h * 0.5f, 0x1b1630, 0.55f);
+    hm_round_rect(x->c, (F(L->W) - w) * 0.5f, y, w, h, h * 0.5f, 0x1b1630, 0.55f);
     text_center(x->c, F(L->W) * 0.5f, y + 6.0f * L->u, s, WHITE, 0.95f, L->ts);
 }
 
@@ -969,7 +981,7 @@ static void draw_title(ctx *x)
             if (label[k] >= 'a' && label[k] <= 'z') label[k] = (char)(label[k] - 32);
         if (sel) {
             float pulse = 0.9f + 0.1f * (float)sin(app->time * 4.0);
-            sr_fill_round_rect(x->c, cardx + 16.0f * L->u, y, cardw - 32.0f * L->u, rowh - 6.0f * L->u,
+            hm_round_rect(x->c, cardx + 16.0f * L->u, y, cardw - 32.0f * L->u, rowh - 6.0f * L->u,
                                (rowh - 6.0f * L->u) * 0.5f, ORANGE, pulse);
             draw_balloon(x->c, cardx + 44.0f * L->u, y + rowh * 0.42f + (float)sin(app->time * 3.0) * 2.0f * L->u,
                          rowh * 0.2f, hm_balloon_color((unsigned)i), 1.0f);
@@ -981,7 +993,7 @@ static void draw_title(ctx *x)
             const char *tag = done ? "DONE" : "NEW";
             float tw = hm_font_width(tag, th * 0.6f) + 18.0f * L->u;
             float tx = cardx + cardw - 32.0f * L->u - tw;
-            sr_fill_round_rect(x->c, tx, y + rowh * 0.18f, tw, rowh * 0.5f, rowh * 0.25f, done ? GREEN : RED, 1.0f);
+            hm_round_rect(x->c, tx, y + rowh * 0.18f, tw, rowh * 0.5f, rowh * 0.25f, done ? GREEN : RED, 1.0f);
             hm_font_draw_center(x->c, tx + tw * 0.5f, y + rowh * 0.18f + (rowh * 0.5f - th * 0.6f) * 0.5f,
                                 th * 0.6f, tag, WHITE, 1.0f, 0, 0);
         }
@@ -1032,7 +1044,7 @@ static void draw_setup(ctx *x)
         bool hover = app->hover_kind == HM_HIT_CATEGORY && app->hover_value == i;
         char n[16];
         uint32_t face = sel ? (focus ? ORANGE : 0xf7c58e) : hover ? 0xfff2dc : 0xf6eddc;
-        sr_fill_round_rect(x->c, bx, by, colw, rowh - 6.0f * L->u, 12.0f * L->u, face, 1.0f);
+        hm_round_rect(x->c, bx, by, colw, rowh - 6.0f * L->u, 12.0f * L->u, face, 1.0f);
         if (cat >= 0) draw_balloon(x->c, bx + 22.0f * L->u, by + (rowh - 6.0f * L->u) * 0.45f, rowh * 0.17f,
                                    hm_balloon_color((unsigned)cat), 1.0f);
         else yarn_icon(x, bx + 22.0f * L->u, by + (rowh - 6.0f * L->u) * 0.5f, rowh * 0.26f);
@@ -1093,7 +1105,7 @@ static void draw_entry(ctx *x)
         bool err = app->entry_error[0] && app->time - app->entry_error_at < 2.5;
         float shake = err && app->time - app->entry_error_at < 0.3 ? sinf((float)app->time * 80.0f) * 8.0f * L->u : 0.0f;
         while (tw > bw - 40.0f * L->u && th > 12.0f) th *= 0.9f, tw = hm_font_width(shown, th);
-        sr_fill_round_rect(x->c, bx + shake, y, bw, bh, 18.0f * L->u, WHITE, 1.0f);
+        hm_round_rect(x->c, bx + shake, y, bw, bh, 18.0f * L->u, WHITE, 1.0f);
         sr_stroke_round_rect(x->c, bx + shake, y, bw, bh, 18.0f * L->u, 3.0f * L->u, err ? RED : TEAL, 1.0f);
         hm_font_draw(x->c, bx + 20.0f * L->u + shake, y + (bh - th) * 0.5f, th, shown, TEAL_DARK, 1.0f, 0, 0);
         caret = bx + 24.0f * L->u + tw + shake;
@@ -1118,7 +1130,7 @@ static void draw_entry(ctx *x)
 static void stat_box(ctx *x, float bx, float by, float bw, float bh, const char *value, const char *label)
 {
     const layout *L = &x->L;
-    sr_fill_round_rect(x->c, bx, by, bw, bh, 14.0f * L->u, 0xf6eddc, 1.0f);
+    hm_round_rect(x->c, bx, by, bw, bh, 14.0f * L->u, 0xf6eddc, 1.0f);
     hm_font_draw_center(x->c, bx + bw * 0.5f, by + bh * 0.16f, bh * 0.36f, value, TEAL_DARK, 1.0f, 0, 0);
     text_center(x->c, bx + bw * 0.5f, by + bh * 0.66f, label, INK_SOFT, 1.0f, L->ts);
 }
@@ -1159,7 +1171,7 @@ static void draw_stats(ctx *x)
             float w = fmaxf(28.0f * L->u, half * F(p->distribution[i]) / F(maxd));
             snprintf(v, sizeof(v), "%u", i);
             text(x->c, cx + 30.0f * L->u, y + F(i) * rh + (rh - F(16 * L->ts)) * 0.5f, v, INK, 1.0f, L->ts);
-            sr_fill_round_rect(x->c, cx + 60.0f * L->u, y + F(i) * rh + 3.0f * L->u, w, rh - 6.0f * L->u,
+            hm_round_rect(x->c, cx + 60.0f * L->u, y + F(i) * rh + 3.0f * L->u, w, rh - 6.0f * L->u,
                                6.0f * L->u, p->distribution[i] ? hm_balloon_color(i) : 0xd9d0c2, 1.0f);
             snprintf(v, sizeof(v), "%u", p->distribution[i]);
             text(x->c, cx + 60.0f * L->u + w - F(text_w(v, L->ts)) - 8.0f * L->u,
@@ -1199,7 +1211,7 @@ static void draw_scores(ctx *x)
     const layout *L = &x->L;
     float cx, cy, cw, ch, rh, y;
     unsigned i;
-    screen_frame(x, "SKY CLIMB HIGH SCORES", 0.0f, &cx, &cy, &cw, &ch);
+    screen_frame(x, "SKY CLIMB HIGH SCORES", 560.0f, &cx, &cy, &cw, &ch);
     rh = fminf(56.0f * L->u, (ch - 90.0f * L->u) / F(HM_SCORE_ROWS + 1));
     y = cy + 30.0f * L->u;
     text(x->c, cx + 80.0f * L->u, y, "RANK   NAME", INK_SOFT, 1.0f, L->ts);
@@ -1213,7 +1225,7 @@ static void draw_scores(ctx *x)
         float th = rh * 0.44f;
         if (mine) {
             float pulse = 0.85f + 0.15f * (float)sin(app->time * 5.0);
-            sr_fill_round_rect(x->c, cx + 40.0f * L->u, y, cw - 80.0f * L->u, rh - 6.0f * L->u, 14.0f * L->u, GOLD, pulse);
+            hm_round_rect(x->c, cx + 40.0f * L->u, y, cw - 80.0f * L->u, rh - 6.0f * L->u, 14.0f * L->u, GOLD, pulse);
         }
         draw_balloon(x->c, cx + 60.0f * L->u, y + rh * 0.42f, rh * 0.16f, hm_balloon_color(i), 1.0f);
         snprintf(v, sizeof(v), "%u", i + 1u);
@@ -1235,7 +1247,7 @@ static void draw_initials(ctx *x)
     float cx, cy, cw, ch, bs = 110.0f * L->u, y;
     char line[96];
     unsigned i;
-    screen_frame(x, "NEW HIGH SCORE!", 0.0f, &cx, &cy, &cw, &ch);
+    screen_frame(x, "NEW HIGH SCORE!", 560.0f, &cx, &cy, &cw, &ch);
     particles(x, true);
     y = cy + 30.0f * L->u;
     snprintf(line, sizeof(line), "Score %u  -  altitude %u  -  rank %d", app->game.score, app->game.altitude,
@@ -1247,7 +1259,7 @@ static void draw_initials(ctx *x)
         float bx = cx + cw * 0.5f - bs * 1.65f + F(i) * bs * 1.1f;
         char s[2] = {app->initials[i], 0};
         bool cur = i == app->initials_pos;
-        sr_fill_round_rect(x->c, bx, y, bs, bs * 1.2f, 18.0f * L->u, cur ? 0xfff0c8 : WHITE, 1.0f);
+        hm_round_rect(x->c, bx, y, bs, bs * 1.2f, 18.0f * L->u, cur ? 0xfff0c8 : WHITE, 1.0f);
         sr_stroke_round_rect(x->c, bx, y, bs, bs * 1.2f, 18.0f * L->u, 4.0f * L->u, cur ? ORANGE : 0xd7c9b2, 1.0f);
         hm_font_draw_center(x->c, bx + bs * 0.5f, y + bs * 0.25f, bs * 0.65f, s, TEAL_DARK, 1.0f, 0, 0);
     }
@@ -1266,7 +1278,15 @@ static void draw_daily_done(ctx *x)
     char line[160];
     int left = 86400 - app->seconds_into_day;
     unsigned i;
-    screen_frame(x, "DAILY WORD", 0.0f, &cx, &cy, &cw, &ch);
+    screen_frame(x, "DAILY WORD", 500.0f, &cx, &cy, &cw, &ch);
+    {
+        /* Kilix beside the result: cheering, or floating down under the umbrella */
+        hm_image_id pose = !hm_profile_daily_done(p, app->today) ? HM_IMG_KILIX_IDLE
+                           : p->daily_last_won                  ? HM_IMG_KILIX_CHEER
+                                                                : HM_IMG_KILIX_UMBRELLA;
+        float s = fminf(ch * 0.55f, cw * 0.2f), bob = 6.0f * L->u * (float)sin(app->time * 1.6);
+        if (cw > 760.0f * L->u) blit_image(x, pose, cx + 24.0f * L->u, cy + ch - s - 20.0f * L->u + bob, s, s, 1.0f);
+    }
     y = cy + 34.0f * L->u;
     if (hm_profile_daily_done(p, app->today)) {
         hm_font_draw_center(x->c, cx + cw * 0.5f, y, 34.0f * L->u, p->daily_last_won ? "SOLVED TODAY!" : "NOT TODAY...",
@@ -1317,7 +1337,7 @@ static void overlay_card(ctx *x, float w, float h, const char *title, float *cx,
     *cx = (F(L->W) - w) * 0.5f;
     *cy = (F(L->H) - h) * 0.5f;
     panel(x->c, *cx, *cy, w, h, 24.0f * L->u, CARD, 1.0f, 14.0f * L->u);
-    sr_fill_round_rect(x->c, *cx, *cy, w, 68.0f * L->u, 24.0f * L->u, TEAL, 1.0f);
+    hm_round_rect(x->c, *cx, *cy, w, 68.0f * L->u, 24.0f * L->u, TEAL, 1.0f);
     sr_fill_rect(x->c, *cx, *cy + 44.0f * L->u, w, 24.0f * L->u, TEAL, 1.0f);
     hm_font_draw_center(x->c, *cx + w * 0.5f, *cy + 20.0f * L->u, 30.0f * L->u, title, WHITE, 1.0f, TEAL_DARK, 2.0f * L->u);
 }
@@ -1334,7 +1354,7 @@ static void menu_rows(ctx *x, float cx, float y, float w, float rowh, int count,
         for (k = 0; lab[k]; ++k)
             if (lab[k] >= 'a' && lab[k] <= 'z') lab[k] = (char)(lab[k] - 32);
         if (i == sel)
-            sr_fill_round_rect(x->c, cx + 20.0f * L->u, y, w - 40.0f * L->u, rowh - 8.0f * L->u,
+            hm_round_rect(x->c, cx + 20.0f * L->u, y, w - 40.0f * L->u, rowh - 8.0f * L->u,
                                (rowh - 8.0f * L->u) * 0.5f, ORANGE, 1.0f);
         hm_font_draw_center(x->c, cx + w * 0.5f, y + (rowh - 8.0f * L->u - th) * 0.5f, th, lab, i == sel ? WHITE : INK,
                             1.0f, 0, 0);
@@ -1390,7 +1410,7 @@ static void draw_settings(ctx *x)
         bool sel = i == app->settings_row;
         char v[64];
         float ty = y + (rowh - 8.0f * L->u - F(16 * L->ts)) * 0.5f;
-        if (sel) sr_fill_round_rect(x->c, cx + 20.0f * L->u, y, w - 40.0f * L->u, rowh - 8.0f * L->u, 14.0f * L->u,
+        if (sel) hm_round_rect(x->c, cx + 20.0f * L->u, y, w - 40.0f * L->u, rowh - 8.0f * L->u, 14.0f * L->u,
                                     0xffe7c2, 1.0f);
         if (i == HM_SET_BACK) {
             hm_font_draw_center(x->c, cx + w * 0.5f, y + (rowh - 8.0f * L->u - rowh * 0.4f) * 0.5f, rowh * 0.4f, "BACK",
@@ -1403,8 +1423,8 @@ static void draw_settings(ctx *x)
         if (i <= HM_SET_SFX) {
             float bx = cx + w * 0.45f, bw = w * 0.34f;
             int vol = i == HM_SET_MASTER ? app->settings.master : i == HM_SET_MUSIC ? app->settings.music : app->settings.sfx;
-            sr_fill_round_rect(x->c, bx, y + rowh * 0.32f, bw, rowh * 0.2f, rowh * 0.1f, 0xe3d6c0, 1.0f);
-            sr_fill_round_rect(x->c, bx, y + rowh * 0.32f, bw * F(vol) / 10.0f, rowh * 0.2f, rowh * 0.1f, TEAL, 1.0f);
+            hm_round_rect(x->c, bx, y + rowh * 0.32f, bw, rowh * 0.2f, rowh * 0.1f, 0xe3d6c0, 1.0f);
+            hm_round_rect(x->c, bx, y + rowh * 0.32f, bw * F(vol) / 10.0f, rowh * 0.2f, rowh * 0.1f, TEAL, 1.0f);
             sr_fill_circle(x->c, bx + bw * F(vol) / 10.0f, y + rowh * 0.42f, rowh * 0.18f, sel ? ORANGE : TEAL_DARK, 1.0f);
             text(x->c, bx + bw + 24.0f * L->u, ty, v, INK, 1.0f, L->ts);
         } else {
@@ -1453,11 +1473,11 @@ static void draw_toast(ctx *x)
     if (!L->portrait && hm_app_showing_play(app)) {
         float cx = L->px + L->pw * 0.5f;
         y = L->py - h * 0.5f;
-        sr_fill_round_rect(x->c, cx - w * 0.5f, y, w, h, h * 0.5f, 0x2b2340, 0.88f * a);
+        hm_round_rect(x->c, cx - w * 0.5f, y, w, h, h * 0.5f, 0x2b2340, 0.88f * a);
         text_center(x->c, cx, y + 10.0f * L->u, app->toast, GOLD, a, L->ts);
         return;
     }
-    sr_fill_round_rect(x->c, (F(L->W) - w) * 0.5f, y, w, h, h * 0.5f, 0x2b2340, 0.88f * a);
+    hm_round_rect(x->c, (F(L->W) - w) * 0.5f, y, w, h, h * 0.5f, 0x2b2340, 0.88f * a);
     text_center(x->c, F(L->W) * 0.5f, y + 10.0f * L->u, app->toast, GOLD, a, L->ts);
 }
 

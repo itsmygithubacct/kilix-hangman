@@ -260,6 +260,11 @@ static void particles(tctx *t, bool screen)
         case HM_PART_SPARK: ch = '*'; break;
         default: ch = '+'; break;
         }
+        {
+            /* confetti falls behind words: never over a letter */
+            const hm_cell *under = hm_cells_at(t->g, x, y);
+            if (!under || (under->ch > 32u && under->ch < 127u)) continue;
+        }
         hm_cells_put(t->g, x, y, ch, p->color, HM_KEEP_BG, HM_ATTR_BOLD);
     }
 }
@@ -468,7 +473,9 @@ static void result_card(tctx *t)
     if (g->mode == HM_MODE_DEMO || app->time - app->round_ended_at < 1.0) return;
     if (w < 30) w = t->W - 2 < 40 ? t->W - 2 : 40;
     x = t->px + (t->pw - w) / 2;
-    y = t->py + (t->ph - h) / 2;
+    /* over the keyboard, which is done with, so the revealed word stays in view */
+    y = t->py + t->ph - h - 1;
+    if (y < t->py + 3) y = t->py + (t->ph - h) / 2;
     if (x < 0) x = 0;
     snprintf(head, sizeof(head), "%s", won ? (r->misses == 0 ? "PERFECT!" : "SOLVED!") : "SOFT LANDING");
     if (won) snprintf(l1, sizeof(l1), "+%u points, %u balloon%s left", g->last_points, hm_round_balloons_left(r),
@@ -516,9 +523,11 @@ static void draw_play(tctx *t)
     y = t->py + 1;
     snprintf(line, sizeof(line), " %s ", r->category >= 0 ? hm_category_name(r->category)
                                          : g->mode == HM_MODE_DUEL ? (g->setter == 0 ? "Kilix's word" : "Mochi's word") : "Mixed");
-    hm_cells_text(t->g, t->px + 2, y, line, 0xffffff, TEAL, HM_ATTR_BOLD);
-    snprintf(line, sizeof(line), "%s, %u balloons", hm_difficulty_name((hm_difficulty)r->difficulty), r->balloons);
-    hm_cells_text(t->g, t->px + 3 + tlen(hm_category_name(r->category)) + 3, y, line, INK_SOFT, CARD, 0);
+    {
+        int tag = hm_cells_text(t->g, t->px + 2, y, line, 0xffffff, TEAL, HM_ATTR_BOLD);
+        snprintf(line, sizeof(line), "%s, %u balloons", hm_difficulty_name((hm_difficulty)r->difficulty), r->balloons);
+        hm_cells_text(t->g, t->px + 2 + tag + 2, y, line, INK_SOFT, CARD, 0);
+    }
     kb_h = t->ph >= 18 ? 5 : 3;
     {
         int tiles_h = t->ph - kb_h - 7;
@@ -679,7 +688,7 @@ static void draw_setup(tctx *t)
             }
             dx += tlen(buf) + 4;
         }
-        button(t, x + w - 14, dy, "Enter: start", true, true, HM_HIT_ACTION, HM_ACT_CONFIRM);
+        button(t, x + w - 17, dy, "Enter: start", true, true, HM_HIT_ACTION, HM_ACT_CONFIRM);
     }
     footer(t, "Arrows choose  Enter start  Esc back");
 }
@@ -759,6 +768,8 @@ static void draw_scores(tctx *t)
     unsigned i;
     char buf[96];
     frame(t, "  SKY CLIMB HIGH SCORES  ", &x, &y, &w, &h);
+    /* centre the 41-column table in the card */
+    if (w > 45) x += (w - 45) / 2;
     hm_cells_text(t->g, x + 6, y + 1, "RANK  NAME       SCORE   ALTITUDE", INK_SOFT, CARD, HM_ATTR_BOLD);
     for (i = 0; i < HM_SCORE_ROWS && y + 3 + (int)i < y + h - 1; ++i) {
         const hm_score_row *r = &app->profile.scores[i];
@@ -912,7 +923,8 @@ static void draw_settings(tctx *t)
         hm_setting_value(app, (hm_setting_row)i, v, sizeof(v));
         if (i <= HM_SET_SFX) {
             int vol = i == HM_SET_MASTER ? app->settings.master : i == HM_SET_MUSIC ? app->settings.music : app->settings.sfx, k;
-            for (k = 0; k < 10; ++k) hm_cells_put(t->g, x + 24 + k, ry, k < vol ? 0x2588 : 0x2591, TEAL, bg, 0);
+            /* half-height bars, so stacked sliders stay apart */
+            for (k = 0; k < 10; ++k) hm_cells_put(t->g, x + 24 + k, ry, 0x2584, k < vol ? TEAL : 0xd6ccbd, bg, 0);
             hm_cells_text(t->g, x + 36, ry, v, INK, bg, 0);
         } else {
             hm_cells_text(t->g, x + 24, ry, v, sel ? ORANGE : TEAL_DARK, bg, HM_ATTR_BOLD);

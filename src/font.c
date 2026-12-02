@@ -6,6 +6,7 @@
  */
 #include "hm_font.h"
 
+#include <math.h>
 #include <string.h>
 
 typedef struct glyph {
@@ -92,6 +93,70 @@ static void draw_glyph(sr_canvas *c, const uint8_t *rows, float x, float y, floa
         }
 }
 
+/* Glyphs are drawn once per size into white coverage sprites and then
+ * tinted onto the frame: dozens of anti-aliased strokes become one blit,
+ * and overlapping strokes no longer double up at partial alpha. */
+#define GLYPH_CACHE 256
+
+typedef struct glyph_sprite {
+    uint32_t key;
+    uint32_t used;
+    int pad;
+    sr_canvas img;
+} glyph_sprite;
+
+static glyph_sprite cache[GLYPH_CACHE];
+static uint32_t cache_clock;
+
+void hm_font_cache_clear(void)
+{
+    unsigned i;
+    for (i = 0; i < GLYPH_CACHE; ++i) sr_canvas_free(&cache[i].img);
+    memset(cache, 0, sizeof(cache));
+}
+
+static const glyph_sprite *glyph_for(char ch, float cell, float width)
+{
+    uint32_t hq = (uint32_t)(cell * 8.0f + 0.5f), wq = (uint32_t)(width * 8.0f + 0.5f);
+    uint32_t key = ((uint32_t)(unsigned char)ch << 24) ^ (hq << 12) ^ wq ^ 0x80000000u;
+    unsigned i, victim = 0;
+    glyph_sprite *g;
+    const uint8_t *rows = rows_for(ch);
+    int pad, w, h;
+    if (!rows || hq == 0 || hq > 4000u) return NULL;
+    ++cache_clock;
+    for (i = 0; i < GLYPH_CACHE; ++i) {
+        if (cache[i].key == key && cache[i].img.px) {
+            cache[i].used = cache_clock;
+            return &cache[i];
+        }
+        if (cache[i].used < cache[victim].used) victim = i;
+    }
+    g = &cache[victim];
+    sr_canvas_free(&g->img);
+    g->key = 0;
+    pad = (int)ceilf(width * 0.5f) + 2;
+    w = (int)ceilf(cell * 5.0f) + pad * 2;
+    h = (int)ceilf(cell * 7.0f) + pad * 2;
+    if (!sr_canvas_init(&g->img, w, h)) return NULL;
+    draw_glyph(&g->img, rows, (float)pad, (float)pad, cell, width, 0xffffff, 1.0f);
+    g->pad = pad;
+    g->key = key;
+    g->used = cache_clock;
+    return g;
+}
+
+static void glyph_blit(sr_canvas *c, char ch, float x, float y, float cell, float width, uint32_t rgb, float alpha)
+{
+    const glyph_sprite *g = glyph_for(ch, cell, width);
+    if (g) {
+        sr_blit_tint(c, &g->img, (int)floorf(x + 0.5f) - g->pad, (int)floorf(y + 0.5f) - g->pad, rgb, alpha);
+    } else {
+        const uint8_t *rows = rows_for(ch);
+        if (rows) draw_glyph(c, rows, x, y, cell, width, rgb, alpha);
+    }
+}
+
 float hm_font_draw(sr_canvas *c, float x, float y, float height, const char *text, uint32_t rgb, float alpha,
                    uint32_t outline, float outline_px)
 {
@@ -100,16 +165,12 @@ float hm_font_draw(sr_canvas *c, float x, float y, float height, const char *tex
     if (height < 3.0f || n == 0) return 0.0f;
     if (outline_px > 0.0f) {
         pen = x;
-        for (i = 0; i < n; ++i, pen += cell * 6.0f) {
-            const uint8_t *rows = rows_for(text[i]);
-            if (rows) draw_glyph(c, rows, pen, y, cell, width + 2.0f * outline_px, outline, alpha);
-        }
+        for (i = 0; i < n; ++i, pen += cell * 6.0f)
+            if (text[i] != ' ') glyph_blit(c, text[i], pen, y, cell, width + 2.0f * outline_px, outline, alpha);
     }
     pen = x;
-    for (i = 0; i < n; ++i, pen += cell * 6.0f) {
-        const uint8_t *rows = rows_for(text[i]);
-        if (rows) draw_glyph(c, rows, pen, y, cell, width, rgb, alpha);
-    }
+    for (i = 0; i < n; ++i, pen += cell * 6.0f)
+        if (text[i] != ' ') glyph_blit(c, text[i], pen, y, cell, width, rgb, alpha);
     return hm_font_width(text, height);
 }
 

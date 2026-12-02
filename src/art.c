@@ -1,4 +1,5 @@
 #include "hm_paths.h"
+#include "hm_font.h"
 #include "hm_render.h"
 
 #include "kilix_assets.h"
@@ -142,6 +143,7 @@ void hm_renderer_free(hm_renderer *r)
     for (i = 0; i < HM_TEXT_CACHE; ++i) sr_canvas_free(&r->text[i].img);
     memset(r->cache, 0, sizeof(r->cache));
     memset(r->text, 0, sizeof(r->text));
+    hm_font_cache_clear();
 }
 
 const sr_canvas *hm_renderer_scaled(hm_renderer *r, const sr_canvas *src, int w, int h)
