@@ -64,7 +64,7 @@ static void test_word_lists_are_clean(void)
         for (j = i + 1; j < n; ++j) {
             const char *a = hm_word_text(hm_word_at(i)), *b = hm_word_text(hm_word_at(j));
             if (strcmp(a, b) == 0) {
-                CHECK(!"duplicate word");
+                CHECK(strcmp(a, b) != 0); /* no duplicate words */
                 fprintf(stderr, "    duplicate '%s'\n", a);
             }
         }

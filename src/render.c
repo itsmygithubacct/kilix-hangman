@@ -391,7 +391,7 @@ static void draw_scene(ctx *x)
     float bx, by, S, left, top, R;
     unsigned i, count = r->balloons, order[HM_MAX_BALLOONS], n = 0;
     hm_pose pose = hm_app_pose(app);
-    hm_image_id sprite = (hm_image_id)(HM_IMG_KILIX_IDLE + pose);
+    hm_image_id sprite = (hm_image_id)((int)HM_IMG_KILIX_IDLE + (int)pose);
     double t = app->time;
     bool mochi = app->game.mode == HM_MODE_DUEL && app->game.setter == 0 && have(x, HM_IMG_MOCHI_IDLE) &&
                  pose != HM_POSE_UMBRELLA;

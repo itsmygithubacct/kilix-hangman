@@ -678,6 +678,7 @@ static void test_cells_and_diff(void)
     size_t n, m;
     CHECK(hm_cells_init(&a, 20, 5));
     CHECK(hm_cells_init(&b, 20, 5));
+    hm_cells_free(&b);
     CHECK(!hm_cells_init(&b, 0, 5) && b.cell == NULL);
     CHECK(hm_cells_init(&b, 20, 5));
     CHECK_EQ_U(hm_cells_text(&a, 2, 1, "Hi \xe2\x96\x88", 0xff0000, 0x000000, HM_ATTR_BOLD), 4u);
