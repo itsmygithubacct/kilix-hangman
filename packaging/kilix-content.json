@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "kilix-hangman",
+  "name": "Kilix Hangman",
+  "summary": "A friendly balloon word game: guess the word before Kilix the cat runs out of balloons. Classic packs, Sky Climb, a daily word and two players.",
+  "version": "1.0.0",
+  "launch": {
+    "mode": "graphics",
+    "executable": "bin/kilix-hangman",
+    "preferred_geometry": {"columns": 120, "rows": 34}
+  },
+  "build": {
+    "command": ["make", "all"],
+    "artifacts": ["bin/kilix-hangman"]
+  },
+  "capabilities": ["kitty-graphics", "kitty-keyboard", "kitty-mouse", "audio-optional"],
+  "requires": {
+    "c_standard": "c11",
+    "libraries": ["zlib", "pthread", "libm"]
+  }
+}

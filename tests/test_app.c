@@ -392,6 +392,25 @@ static void test_duel_flow(void)
     CHECK_EQ_U(app.screen, HM_SCREEN_ENTRY);
     CHECK_EQ_U(app.game.setter, 1u);
     CHECK_EQ_U(app.entry_len, 0u);
+    /* a gamepad types with the d-pad and A: the first press only shows the cursor */
+    CHECK(!app.entry_cursor);
+    hm_app_action(&app, hm_input_map_pad(&app, 0));
+    CHECK(app.entry_cursor);
+    CHECK_EQ_U(app.entry_len, 0u);
+    {
+        char first = hm_keyboard_letter(&app, app.key_cursor), second;
+        hm_app_action(&app, hm_input_map_pad(&app, 0));
+        hm_app_action(&app, HM_ACT_RIGHT);
+        second = hm_keyboard_letter(&app, app.key_cursor);
+        CHECK(second != first);
+        hm_app_action(&app, hm_input_map_pad(&app, 0));
+        hm_app_action(&app, hm_input_map_pad(&app, 0));
+        CHECK_EQ_U(app.entry_len, 3u);
+        CHECK_EQ_U((unsigned)app.entry[0], (unsigned)first);
+        CHECK_EQ_U((unsigned)app.entry[1], (unsigned)second);
+    }
+    hm_app_action(&app, hm_input_map_pad(&app, 7)); /* Start finishes the word */
+    CHECK_EQ_U(app.screen, HM_SCREEN_PLAY);
 }
 
 static void test_climb_record_flow(void)
@@ -536,6 +555,8 @@ static void test_input_router(void)
     CHECK_EQ_U(hm_input_map_pad(&app, 3), HM_ACT_HINT_SWEEP);
     app.screen = HM_SCREEN_ENTRY;
     CHECK_EQ_U(hm_input_map_pad(&app, 2), HM_ACT_ERASE);
+    CHECK_EQ_U(hm_input_map_pad(&app, 0), HM_ACT_TYPE);
+    CHECK_EQ_U(hm_input_map_pad(&app, 7), HM_ACT_CONFIRM);
     hm_input_router_close(&r);
 }
 

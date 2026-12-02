@@ -31,6 +31,7 @@ typedef enum hm_action {
     HM_ACT_HELP,
     HM_ACT_TOGGLE,    /* Tab: show/hide the secret word while typing it */
     HM_ACT_QUIT,      /* Ctrl+Q / window close: ask to quit */
+    HM_ACT_TYPE,      /* gamepad A while typing a secret word: type the highlighted key */
     HM_ACT_COUNT
 } hm_action;
 
@@ -199,6 +200,7 @@ typedef struct hm_app {
 
     /* play */
     int key_cursor;            /* index into the on-screen keyboard */
+    bool entry_cursor;         /* the d-pad has been used on the secret-word screen */
     double round_started_at;
     double round_ended_at;
     double tile_at[HM_MAX_WORD];   /* reveal time per position, < 0 hidden */

@@ -70,14 +70,16 @@ void hm_input_click(hm_input_router *r, hm_app *app, unsigned button, int x, int
 hm_action hm_input_map_pad(const hm_app *app, unsigned button)
 {
     switch (button) {
-    case 0: return HM_ACT_CONFIRM;          /* south */
+    case 0: return app->screen == HM_SCREEN_ENTRY ? HM_ACT_TYPE : HM_ACT_CONFIRM; /* south */
     case 1: return HM_ACT_BACK;             /* east */
     case 2: return app->screen == HM_SCREEN_ENTRY ? HM_ACT_ERASE : HM_ACT_HINT_REVEAL; /* west */
     case 3: return app->screen == HM_SCREEN_ENTRY ? HM_ACT_TOGGLE : HM_ACT_HINT_SWEEP; /* north */
     case 4: return HM_ACT_LEFT;             /* shoulders page help and settings */
     case 5: return HM_ACT_RIGHT;
     case 6: return HM_ACT_HELP;             /* select / back */
-    case 7: return app->screen == HM_SCREEN_TITLE && app->overlay == HM_OVERLAY_NONE ? HM_ACT_CONFIRM : HM_ACT_BACK;
+    case 7: return (app->screen == HM_SCREEN_TITLE || app->screen == HM_SCREEN_ENTRY) && app->overlay == HM_OVERLAY_NONE
+                       ? HM_ACT_CONFIRM /* start, or finish the secret word */
+                       : HM_ACT_BACK;
     default: return HM_ACT_COUNT;
     }
 }

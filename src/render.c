@@ -688,7 +688,9 @@ static void draw_keyboard(ctx *x, float bx, float by, float bw, float bh, bool i
                 miss = (r->guessed & ~r->letters & bit) != 0u;
                 swept = (r->swept & bit) != 0u;
             }
-            cursor = interactive && play_states && index == app->key_cursor && r->state == HM_ROUND_PLAYING;
+            cursor = interactive && index == app->key_cursor &&
+                     ((play_states && r->state == HM_ROUND_PLAYING) ||
+                      (app->screen == HM_SCREEN_ENTRY && app->entry_cursor));
             hover = interactive && app->hover_kind == HM_HIT_KEY && app->hover_value == ch;
             if (hit) face = high ? 0x1f8a4d : GREEN, ink = WHITE;
             else if (miss) face = high ? 0x8c7f7a : 0xd8ccc4, ink = high ? 0xffd2cc : 0xa0524b, a = 0.9f;

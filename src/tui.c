@@ -438,8 +438,9 @@ static void keyboard(tctx *t, int x0, int y0, int w, int h, bool play_states)
             char ch = keys[i];
             uint32_t bit = 1u << (ch - 'A'), fg = INK, bg = 0xece2cd;
             char s[4] = {' ', ch, ' ', 0};
-            bool cursor = play_states && index == app->key_cursor && r->state == HM_ROUND_PLAYING &&
-                          app->screen == HM_SCREEN_PLAY;
+            bool cursor = index == app->key_cursor &&
+                          ((play_states && r->state == HM_ROUND_PLAYING && app->screen == HM_SCREEN_PLAY) ||
+                           (app->screen == HM_SCREEN_ENTRY && app->entry_cursor));
             if (play_states && (r->guessed & r->letters & bit)) fg = 0xffffff, bg = high ? 0x1f8a4d : GREEN;
             else if (play_states && (r->guessed & ~r->letters & bit)) fg = high ? 0xffd2cc : 0xb0524b, bg = high ? 0x6f6262 : 0xd8ccc4, s[0] = '-', s[2] = '-';
             else if (play_states && (r->swept & bit)) fg = 0x8f8984, bg = 0xbdb6af;

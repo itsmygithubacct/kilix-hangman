@@ -1,0 +1,97 @@
+.TH KILIX-HANGMAN 6 "December 2026" "Kilix Hangman 1.0.0" "Games Manual"
+.SH NAME
+kilix-hangman \- a friendly balloon word game for the terminal and Wayland
+.SH SYNOPSIS
+.B kilix-hangman
+.RB [ --renderer=auto|gl|scalar|text ]
+.RB [ --text ]
+.br
+.B kilix-hangman --selftest
+.RI [ words " [" seed ]]
+.br
+.B kilix-hangman --render-test
+.I output scene
+.RI [ --size=WxH ]
+.RI [ --edition=graphics|text ]
+.br
+.B kilix-hangman
+.BR --list-scenes " | " --asset-check " | " --daily " | " --help " | " --version
+.SH DESCRIPTION
+.B Kilix Hangman
+is an original word-guessing game. Kilix the cat floats under a bunch of
+balloons; every wrong letter pops one. Solve the word before the last balloon
+goes, or Kilix opens an umbrella for a soft landing.
+.PP
+There are four modes. Classic plays word packs at a chosen difficulty and
+builds a streak. Sky Climb carries balloons over from word to word as the
+words grow harder. Daily Word gives everyone the same word each day, with one
+try. Two Players takes turns setting secret words. Yarn-ball hints reveal a
+letter or sweep away three wrong ones.
+.PP
+The graphics edition draws in a native Wayland window or in a terminal with
+the Kitty graphics protocol. The text edition draws with coloured character
+cells in any terminal with 256 colours.
+.SH OPTIONS
+.TP
+.BI --renderer= "auto|gl|scalar|text"
+Auto (the default) tries the native window, then Kitty graphics in the
+terminal, then the text edition. Gl requires the window. Scalar requires
+Kitty graphics. Text forces the text edition.
+.TP
+.B --text
+Same as
+.BR --renderer=text .
+.TP
+.B --selftest
+Play robot words headless with an expert and a human-like solver at every
+difficulty, Sky Climb runs and a four-minute attract simulation, and check
+the rules, balance statistics and replay determinism. Defaults: 200 words,
+seed 1.
+.TP
+.B --render-test
+Render a deterministic scene without a terminal. The output may be a PNG, a
+PPM (name ending in .ppm), or for the text edition plain text (.txt) or ANSI
+(.ans). Sizes are pixels for graphics and cells for text.
+.TP
+.B --list-scenes
+List the render-test scenes.
+.TP
+.B --asset-check
+Verify that artwork and audio load from the data directory.
+.TP
+.B --daily
+Print today's daily word number and date.
+.SH CONTROLS
+Type letters to guess, or move over the on-screen keyboard with the arrow
+keys and press Enter. 1 reveals a letter and 2 sweeps three wrong letters
+away, for one yarn ball each. Esc pauses, ? or F1 shows help, Ctrl+Q asks to
+quit. The mouse clicks keys, buttons and menu rows; right click goes back and
+the wheel scrolls menus. On a gamepad the d-pad moves, A chooses, B goes back,
+X and Y are the hints and Start pauses.
+.SH ENVIRONMENT
+.TP
+.B KILIX_HANGMAN_DATA_DIR
+Directory to load artwork and audio from instead of the one next to the
+executable or the installed share directory.
+.TP
+.B KILIX_HANGMAN_MUTE
+Set to any value to disable sound.
+.TP
+.B XDG_DATA_HOME
+Settings, statistics and high scores are saved in
+.IR $XDG_DATA_HOME/kilix-hangman ,
+normally
+.IR ~/.local/share/kilix-hangman .
+.SH EXIT STATUS
+0 on success, 1 when a render, asset check or self test fails or no
+interactive terminal is available, 2 for a usage error.
+.SH FILES
+.TP
+.I /usr/local/share/kilix-hangman
+Installed artwork and audio.
+.SH SEE ALSO
+The full rules are in
+.IR HOW-TO-PLAY.md
+and every binding in
+.IR CONTROLS.md ,
+installed with the documentation.

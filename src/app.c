@@ -317,6 +317,7 @@ void hm_app_open(hm_app *app, hm_screen screen)
     app->screen_time = 0.0;
     app->menu_row = 0;
     app->overlay = HM_OVERLAY_NONE;
+    app->entry_cursor = false;
     app->hover_kind = 0;
     if (screen == HM_SCREEN_TITLE) {
         unsigned i;
@@ -988,7 +989,16 @@ void hm_app_action(hm_app *app, hm_action a)
         }
         break;
     case HM_SCREEN_ENTRY:
-        if (a == HM_ACT_CONFIRM) entry_confirm(app);
+        if (a <= HM_ACT_RIGHT) {
+            /* the d-pad walks the on-screen keys so a gamepad can type */
+            if (app->entry_cursor) move_key_cursor(app, a == HM_ACT_LEFT ? -1 : a == HM_ACT_RIGHT ? 1 : 0,
+                                                   a == HM_ACT_UP ? -1 : a == HM_ACT_DOWN ? 1 : 0);
+            app->entry_cursor = true;
+            cue(app, HM_CUE_MENU_MOVE, 0.4f, 1.0f, 0.0f);
+        } else if (a == HM_ACT_TYPE) {
+            if (app->entry_cursor) hm_app_char(app, (uint32_t)hm_keyboard_letter(app, app->key_cursor));
+            app->entry_cursor = true;
+        } else if (a == HM_ACT_CONFIRM) entry_confirm(app);
         else if (a == HM_ACT_ERASE && app->entry_len > 0) app->entry[--app->entry_len] = '\0', cue(app, HM_CUE_KEY, 0.4f, 0.8f, 0.0f);
         else if (a == HM_ACT_TOGGLE) app->entry_visible = !app->entry_visible;
         else if (a == HM_ACT_BACK) hm_app_open(app, HM_SCREEN_TITLE), cue(app, HM_CUE_MENU_BACK, 0.7f, 1.0f, 0.0f);
