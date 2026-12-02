@@ -725,6 +725,35 @@ static void remove_store(kilixstate_store *store)
     kilixstate_store_close(store);
 }
 
+static hm_session session;
+
+static void test_forced_renderer_not_saved(void)
+{
+    char dir[] = "/tmp/kilix-hangman-test-XXXXXX", sub[512];
+    const char *old = getenv("XDG_DATA_HOME");
+    char saved[512] = "";
+    hm_launch launch = {HM_RENDERER_TEXT, true};
+    kilixstate_store st;
+    if (old) snprintf(saved, sizeof(saved), "%s", old);
+    CHECK(mkdtemp(dir) != NULL);
+    setenv("XDG_DATA_HOME", dir, 1);
+    setenv("KILIX_HANGMAN_MUTE", "1", 1);
+    /* a one-off --text must not become the saved renderer */
+    CHECK(hm_session_open(&session, &launch));
+    CHECK_EQ_U(session.app.settings.renderer, HM_RENDERER_AUTO);
+    hm_session_close(&session);
+    CHECK(hm_session_open(&session, NULL));
+    CHECK_EQ_U(session.app.settings.renderer, HM_RENDERER_AUTO);
+    hm_session_close(&session);
+    if (hm_persist_open(&st, NULL, "settings.kxhs", 64) == KILIXSTATE_OK) remove_store(&st);
+    if (hm_persist_open(&st, NULL, "profile.kxhp", HM_PROFILE_MAX_BYTES) == KILIXSTATE_OK) remove_store(&st);
+    snprintf(sub, sizeof(sub), "%s/kilix-hangman", dir);
+    (void)rmdir(sub);
+    CHECK(rmdir(dir) == 0);
+    if (old) setenv("XDG_DATA_HOME", saved, 1);
+    else unsetenv("XDG_DATA_HOME");
+}
+
 static void test_persistence(void)
 {
     char dir[] = "/tmp/kilix-hangman-test-XXXXXX", sub[512];
@@ -888,6 +917,7 @@ int main(void)
     RUN(test_text_edition);
     RUN(test_cells_and_diff);
     RUN(test_persistence);
+    RUN(test_forced_renderer_not_saved);
     RUN(test_local_date);
     RUN(test_sfx);
     RUN(test_music);

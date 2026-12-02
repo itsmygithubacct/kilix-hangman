@@ -95,10 +95,11 @@ bool hm_session_open(hm_session *s, const hm_launch *launch)
     s->profile_ready = hm_persist_open(&s->profile_store, NULL, PROFILE_FILE, HM_PROFILE_MAX_BYTES) == KILIXSTATE_OK;
     if (s->settings_ready) (void)hm_persist_load_settings(&s->settings_store, &settings);
     if (s->profile_ready) (void)hm_persist_load_profile(&s->profile_store, &profile);
-    if (launch && launch->renderer_forced) settings.renderer = (uint8_t)launch->renderer;
     storage.user = s;
     storage.save_settings = save_settings_cb;
     storage.save_profile = save_profile_cb;
+    /* a renderer forced on the command line applies to this run only (hm_run) */
+    (void)launch;
     hm_app_init(&s->app, &settings, &profile, &storage, seed);
     hm_local_date(&day, &secs);
     hm_app_set_date(&s->app, day, secs);
@@ -171,12 +172,13 @@ int hm_run(const hm_launch *launch)
 {
     static hm_session session;
     unsigned renderer;
+    bool strict = launch && launch->renderer_forced; /* a saved preference falls back instead */
     int rc = 2;
     if (!hm_session_open(&session, launch)) return 1;
     renderer = launch && launch->renderer_forced ? launch->renderer : session.app.settings.renderer;
     if (renderer == HM_RENDERER_AUTO || renderer == HM_RENDERER_GL) {
         rc = hm_gpu_run(&session);
-        if (rc == 2 && renderer == HM_RENDERER_GL) {
+        if (rc == 2 && renderer == HM_RENDERER_GL && strict) {
             fputs("kilix-hangman: the GPU window is unavailable here (needs a Wayland session with EGL"
                   " and GLES2); try --renderer=scalar or --text\n", stderr);
             hm_session_close(&session);
@@ -185,7 +187,7 @@ int hm_run(const hm_launch *launch)
     }
     if (rc == 2 && renderer != HM_RENDERER_TEXT) {
         rc = hm_terminal_run(&session);
-        if (rc == 2 && renderer == HM_RENDERER_SCALAR) {
+        if (rc == 2 && renderer == HM_RENDERER_SCALAR && strict) {
             fputs("kilix-hangman: this terminal did not accept Kitty graphics; try --text\n", stderr);
             hm_session_close(&session);
             return 1;
