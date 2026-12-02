@@ -245,14 +245,19 @@ static void test_climb_balloons_carry_and_bands(void)
     CHECK_EQ_U(g.round.balloons, 7);
     CHECK_EQ_U(g.round.difficulty, HM_DIFF_EASY);
     (void)hm_game_guess(&g, absent_letter(&g.round, 0));
-    CHECK_EQ_U(g.climb_balloons, 6);
+    (void)hm_game_guess(&g, absent_letter(&g.round, 0));
+    CHECK_EQ_U(g.climb_balloons, 5);
     solve(&g);
     CHECK_EQ_U(g.altitude, 1);
-    CHECK_EQ_U(g.climb_balloons, 6); /* not perfect: no balloon back */
+    CHECK_EQ_U(g.climb_balloons, 5); /* two misses: no balloon back */
     hm_game_next_word(&g);
-    CHECK_EQ_U(g.round.balloons, 6);
+    CHECK_EQ_U(g.round.balloons, 5);
+    (void)hm_game_guess(&g, absent_letter(&g.round, 0));
     solve(&g);
-    CHECK_EQ_U(g.climb_balloons, 7); /* perfect: one back */
+    CHECK_EQ_U(g.climb_balloons, 5); /* one miss: one back */
+    hm_game_next_word(&g);
+    solve(&g);
+    CHECK_EQ_U(g.climb_balloons, 6); /* perfect: one back */
     drain(&g);
     while (g.band == 0 && words < 10) {
         hm_game_next_word(&g);
@@ -261,6 +266,7 @@ static void test_climb_balloons_carry_and_bands(void)
     }
     CHECK_EQ_U(g.band, 1);
     CHECK_EQ_U(g.altitude, 4);
+    CHECK_EQ_U(g.climb_balloons, 9); /* one back for the clean solve, two for the band */
     hm_game_next_word(&g);
     CHECK_EQ_U(g.round.difficulty, HM_DIFF_MEDIUM);
     while (g.round.state == HM_ROUND_PLAYING) (void)hm_game_guess(&g, absent_letter(&g.round, 0));

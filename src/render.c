@@ -601,7 +601,7 @@ static void draw_tiles(ctx *x, float bx, float by, float bw, float bh)
             /* intro drop */
             p = ease_out((float)(app->time - app->round_started_at - 0.03 * (double)pos) / 0.35f);
             ty -= (1.0f - p) * t * 0.6f;
-            if (won && app->round_ended_at > 0.0 && !app->settings.reduced_motion) {
+            if (won && app->round_ended_at >= 0.0 && !app->settings.reduced_motion) {
                 float wt = (float)(app->time - app->round_ended_at) - 0.05f * F(pos);
                 if (wt > 0.0f && wt < 0.6f) bounce = sinf(wt / 0.6f * 3.14159f) * t * 0.28f;
             }
@@ -1461,6 +1461,36 @@ static void draw_toast(ctx *x)
     text_center(x->c, F(L->W) * 0.5f, y + 10.0f * L->u, app->toast, GOLD, a, L->ts);
 }
 
+/* Below this the layout cannot fit the keyboard; ask for more room. */
+static void too_small(ctx *x)
+{
+    const layout *L = &x->L;
+    float W = F(L->W), H = F(L->H), th = fminf(W / 14.0f, H / 5.0f);
+    int y;
+    for (y = 0; y < L->H; ++y) sr_fill_rect(x->c, 0, F(y), W, 1.0f, sr_mix(0x6fb6ef, 0xd8eeff, F(y) / H), 1.0f);
+    draw_balloon(x->c, W * 0.5f, H * 0.28f, fminf(W, H) * 0.12f, hm_balloon_color(0), 1.0f);
+    hm_font_draw_center(x->c, W * 0.5f, H * 0.52f, th, "TOO SMALL", INK, 1.0f, 0, 0);
+    hm_font_draw_center(x->c, W * 0.5f, H * 0.52f + th * 1.6f, th * 0.55f, "PLEASE ENLARGE", INK_SOFT, 1.0f, 0, 0);
+}
+
+/* Keeps click regions inside the frame (extreme aspect ratios). */
+static void clip_hits(hm_app *app, int w, int h)
+{
+    unsigned i, n = 0;
+    for (i = 0; i < app->hit_count; ++i) {
+        hm_hit t = app->hits[i];
+        int x1 = t.x + t.w, y1 = t.y + t.h;
+        if (t.x < 0) t.x = 0;
+        if (t.y < 0) t.y = 0;
+        if (x1 > w) x1 = w;
+        if (y1 > h) y1 = h;
+        t.w = x1 - t.x;
+        t.h = y1 - t.y;
+        if (t.w > 0 && t.h > 0) app->hits[n++] = t;
+    }
+    app->hit_count = n;
+}
+
 void hm_render_frame(hm_renderer *r, hm_app *app, sr_canvas *canvas)
 {
     g_text_r = r;
@@ -1472,6 +1502,10 @@ void hm_render_frame(hm_renderer *r, hm_app *app, sr_canvas *canvas)
     compute_layout(&x.L, canvas->w, canvas->h);
     hm_app_clear_hits(app);
     sr_canvas_reset_clip(canvas);
+    if (canvas->w < HM_MIN_WIDTH || canvas->h < HM_MIN_HEIGHT) {
+        too_small(&x);
+        return;
+    }
     switch (app->screen) {
     case HM_SCREEN_TITLE: draw_title(&x); break;
     case HM_SCREEN_SETUP: draw_setup(&x); break;
@@ -1494,4 +1528,5 @@ void hm_render_frame(hm_renderer *r, hm_app *app, sr_canvas *canvas)
         float f = hm_app_fade(app);
         if (f < 1.0f) dim(&x, 0x0e0b18, 0.75f * (1.0f - f));
     }
+    clip_hits(app, canvas->w, canvas->h);
 }

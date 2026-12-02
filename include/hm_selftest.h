@@ -14,7 +14,7 @@ typedef struct hm_selftest_skill {
 typedef struct hm_selftest_report {
     unsigned words;                              /* per difficulty and skill */
     hm_selftest_skill expert[HM_DIFF_COUNT];
-    hm_selftest_skill casual[HM_DIFF_COUNT];
+    hm_selftest_skill human[HM_DIFF_COUNT];
     unsigned climbs;
     double climb_altitude_median, climb_score_median;
     unsigned climb_altitude_max;

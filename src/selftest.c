@@ -149,7 +149,7 @@ bool hm_selftest_run(unsigned words, uint32_t seed, hm_selftest_report *r, FILE 
     r->words = words;
     for (d = 0; d < HM_DIFF_COUNT; ++d) {
         if (!classic_words(words, seed + d * 101u, (hm_difficulty)d, HM_SOLVER_EXPERT, &r->expert[d], log)) ++r->failures;
-        if (!classic_words(words, seed + d * 211u, (hm_difficulty)d, HM_SOLVER_CASUAL, &r->casual[d], log)) ++r->failures;
+        if (!classic_words(words, seed + d * 211u, (hm_difficulty)d, HM_SOLVER_HUMAN, &r->human[d], log)) ++r->failures;
     }
     r->climbs = words / 10u < 8u ? 8u : words / 10u > 64u ? 64u : words / 10u;
     for (i = 0; i < r->climbs; ++i) {
@@ -159,7 +159,7 @@ bool hm_selftest_run(unsigned words, uint32_t seed, hm_selftest_report *r, FILE 
         hm_game_start(&g, HM_MODE_CLIMB, HM_CATEGORY_MIXED, HM_DIFF_MEDIUM, seed + i * 7919u, 3);
         while (!g.run_over && guard++ < 400u) {
             hm_game_next_word(&g);
-            if (!play_round(&g, HM_SOLVER_CASUAL, &rng, log, seed + i)) {
+            if (!play_round(&g, HM_SOLVER_HUMAN, &rng, log, seed + i)) {
                 ++r->failures;
                 break;
             }

@@ -61,6 +61,8 @@ char hm_solver_pick(const hm_round *r, hm_solver_skill skill, hm_rng *rng)
         const char *w = hm_word_text(hm_word_at(i));
         uint32_t seen = 0;
         unsigned k;
+        /* a person knows only part of the list: a fixed ~45% of it */
+        if (skill == HM_SOLVER_HUMAN && ((i * 2654435761u) >> 9) % 100u >= 75u) continue;
         if (!consistent(r, w)) continue;
         ++matches;
         for (k = 0; w[k]; ++k) {
@@ -88,6 +90,12 @@ char hm_solver_pick(const hm_round *r, hm_solver_skill skill, hm_rng *rng)
         }
     }
     if (!pick) return casual_pick(r, 0);
+    if (skill == HM_SOLVER_HUMAN && rng) {
+        unsigned roll = hm_rng_below(rng, 100u);
+        if (r->guesses < 3u && roll < 40u) return casual_pick(r, hm_rng_below(rng, 4u));
+        if (roll < 25u && runner) return runner;
+        return pick;
+    }
     if (skill == HM_SOLVER_DEMO && rng) {
         unsigned roll = hm_rng_below(rng, 100u);
         /* early on, sometimes guess like a person instead */

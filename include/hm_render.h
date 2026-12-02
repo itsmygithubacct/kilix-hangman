@@ -46,6 +46,9 @@ typedef struct hm_scaled {
 } hm_scaled;
 
 #define HM_TEXT_CACHE 160
+/* Smallest frame the graphics layout supports. */
+#define HM_MIN_WIDTH 400
+#define HM_MIN_HEIGHT 260
 
 typedef struct hm_text_sprite {
     uint64_t key;

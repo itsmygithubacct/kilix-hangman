@@ -6,6 +6,9 @@
  * the letter found in the most remaining candidates; HM_SOLVER_CASUAL only
  * knows English letter frequencies, much like a person guessing cold. The
  * attract demo blends in a little randomness so it misses now and then.
+ * HM_SOLVER_HUMAN stands in for a player when checking balance: it reasons
+ * from the revealed pattern but only knows part of the list, and opens with
+ * common letters as people do.
  */
 
 #include "hm_game.h"
@@ -13,7 +16,8 @@
 typedef enum hm_solver_skill {
     HM_SOLVER_EXPERT = 0,
     HM_SOLVER_CASUAL,
-    HM_SOLVER_DEMO
+    HM_SOLVER_DEMO,
+    HM_SOLVER_HUMAN   /* patterns over a partial vocabulary, some cold guesses */
 } hm_solver_skill;
 
 /* Number of list words consistent with what the round shows so far. */

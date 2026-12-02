@@ -338,14 +338,19 @@ static void finish_round(hm_game *g)
         case HM_MODE_CLIMB: {
             unsigned band;
             ++g->altitude;
-            if (r->misses == 0 && g->climb_balloons < HM_MAX_BALLOONS) {
+            /* a clean solve (at most one miss) wins a balloon back */
+            if (r->misses <= 1u && g->climb_balloons < HM_MAX_BALLOONS) {
                 ++g->climb_balloons;
                 push(g, HM_EV_BALLOON_GAIN, 0, 0, g->climb_balloons);
             }
             band = hm_band_for_altitude(g->altitude);
             if (band != g->band) {
+                unsigned gift = 0;
                 g->band = (uint8_t)band;
+                /* a new band refills two more */
+                while (gift < 2u && g->climb_balloons < HM_MAX_BALLOONS) ++g->climb_balloons, ++gift;
                 push(g, HM_EV_BAND_UP, 0, 0, (int32_t)band);
+                if (gift) push(g, HM_EV_BALLOON_GAIN, 0, 0, g->climb_balloons);
                 add_yarn(g, 2);
             } else {
                 add_yarn(g, r->misses == 0 ? 1u : (g->altitude % 2u == 0u ? 1u : 0u));

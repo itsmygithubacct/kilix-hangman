@@ -177,9 +177,9 @@ void hm_basket_position(const hm_app *app, float *x, float *y)
     *x = 0.5f;
     *y = 0.47f + (float)(0.012 * sin(app->time * 1.6));
     if (!hm_app_showing_play(app)) return;
-    if (r->state == HM_ROUND_WON && app->round_ended_at > 0.0)
+    if (r->state == HM_ROUND_WON && app->round_ended_at >= 0.0)
         lift = -0.07f * ease_out((float)(app->time - app->round_ended_at) / 1.2f);
-    else if (r->state == HM_ROUND_LOST && app->round_ended_at > 0.0)
+    else if (r->state == HM_ROUND_LOST && app->round_ended_at >= 0.0)
         lift = 0.10f * ease_out((float)(app->time - app->round_ended_at) / 2.5f);
     else if (app->round_started_at > 0.0 && app->time - app->round_started_at < 0.8)
         lift = 0.06f * (1.0f - ease_out((float)(app->time - app->round_started_at) / 0.8f));
@@ -364,7 +364,7 @@ static void reset_round_fx(hm_app *app)
         app->balloons[i].born_at = app->time + 0.08 * (double)i;
     }
     app->round_started_at = app->time;
-    app->round_ended_at = 0.0;
+    app->round_ended_at = -1.0;
     app->result_ready = false;
     app->pose_until = 0.0;
     app->popup.active = false;
@@ -586,6 +586,7 @@ void hm_app_init(hm_app *app, const hm_settings *settings, const hm_profile *pro
     app->transition_at = -10.0;
     app->toast_at = -10.0;
     app->shake_at = app->flash_at = -10.0;
+    app->round_ended_at = -1.0;
     app->key_cursor = 0;
     app->today = 0;
     hm_game_start(&app->game, HM_MODE_DEMO, HM_CATEGORY_MIXED, HM_DIFF_EASY, seed, 0);
@@ -1204,7 +1205,7 @@ void hm_app_tick(hm_app *app)
         hm_app_start_mode(app, HM_MODE_DEMO);
     if (app->screen == HM_SCREEN_DEMO) demo_tick(app);
     if (app->screen == HM_SCREEN_PLAY && app->game.round.state != HM_ROUND_PLAYING && !app->result_ready &&
-        app->round_ended_at > 0.0 && app->time - app->round_ended_at > RESULT_DELAY)
+        app->round_ended_at >= 0.0 && app->time - app->round_ended_at > RESULT_DELAY)
         app->result_ready = true;
     /* the tile flip sound follows the staggered reveals */
     if (hm_app_showing_play(app)) {

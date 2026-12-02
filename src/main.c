@@ -74,11 +74,11 @@ static int selftest(int argc, char **argv)
     printf("  word list: %u words in %u packs, %u daily words\n", hm_word_total(), hm_category_count(),
            hm_daily_pool_size());
     for (d = 0; d < HM_DIFF_COUNT; ++d)
-        printf("  %-6s (%u balloons): expert wins %5.1f%% (%.2f misses), casual wins %5.1f%% (%.2f misses)\n",
+        printf("  %-6s (%u balloons): expert wins %5.1f%% (%.2f misses), human-like wins %5.1f%% (%.2f misses)\n",
                hm_difficulty_name((hm_difficulty)d), hm_balloons_for((hm_difficulty)d),
                100.0 * r.expert[d].won / (r.expert[d].played ? r.expert[d].played : 1), r.expert[d].misses_won,
-               100.0 * r.casual[d].won / (r.casual[d].played ? r.casual[d].played : 1), r.casual[d].misses_won);
-    printf("  sky climb (casual, medium): %u runs, median altitude %.1f (best %u), median score %.0f\n", r.climbs,
+               100.0 * r.human[d].won / (r.human[d].played ? r.human[d].played : 1), r.human[d].misses_won);
+    printf("  sky climb (human-like, medium): %u runs, median altitude %.1f (best %u), median score %.0f\n", r.climbs,
            r.climb_altitude_median, r.climb_altitude_max, r.climb_score_median);
     printf("  attract: %u ticks, %u demo words\n", r.app_ticks, r.app_demo_words);
     printf("  invariants: %u failures; replay determinism: %s\n", r.failures, r.deterministic ? "identical" : "DIVERGED");
