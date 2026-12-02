@@ -45,8 +45,10 @@ gently back to the meadow.
 
 ## Build and run
 
+Play in [Kilix](https://github.com/itsmygithubacct/kilix) or another terminal with Kitty graphics support.
+
 ```sh
-git clone --recursive <repository-url> kilix-hangman
+git clone --recursive https://github.com/itsmygithubacct/kilix-hangman.git
 cd kilix-hangman
 make
 ./bin/kilix-hangman          # best available renderer
