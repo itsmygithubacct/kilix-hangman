@@ -190,6 +190,28 @@ static float text_wrap(sr_canvas *c, float x, float y, float width, const char *
     return used;
 }
 
+/* Lines text_wrap() would use for s at this width and scale. */
+static int wrap_lines(float width, const char *s, float scale)
+{
+    const char *p = s;
+    int lines = 0, max_chars = (int)(width / (8.0f * scale));
+    if (max_chars < 8) max_chars = 8;
+    if (max_chars > 250) max_chars = 250;
+    while (*p) {
+        int n = 0, last_space = -1;
+        while (p[n] && p[n] != '\n' && n < max_chars) {
+            if (p[n] == ' ') last_space = n;
+            ++n;
+        }
+        if (p[n] && p[n] != '\n' && last_space > 0) n = last_space;
+        ++lines;
+        p += n;
+        while (*p == ' ') ++p;
+        if (*p == '\n') ++p;
+    }
+    return lines;
+}
+
 static void blit_image(ctx *x, hm_image_id id, float dx, float dy, float w, float h, float alpha)
 {
     const sr_canvas *src = &x->r->art->images[id];
@@ -1387,7 +1409,37 @@ static void draw_help(ctx *x)
     w = fminf(w, F(L->W) - 30.0f * L->u);
     h = fminf(h, F(L->H) - 30.0f * L->u);
     y = cy + 96.0f * L->u;
-    text_wrap(x->c, cx + 40.0f * L->u, y, w - 80.0f * L->u, hm_help_page_text(app->help_page), INK, 1.0f, L->ts, false);
+    {
+        /* shrink the text to fit, within reason, then scroll what still does not */
+        const char *page = hm_help_page_text(app->help_page);
+        float tw = w - 90.0f * L->u, avail = cy + h - 50.0f * L->u - 22.0f * L->u - 14.0f * L->u - y;
+        float s = L->ts, floor_s = fmaxf(1.0f, L->ts * 0.72f), lh;
+        int lines = wrap_lines(tw, page, s), visible;
+        int cx0 = x->c->clip_x0, cy0 = x->c->clip_y0, cx1 = x->c->clip_x1, cy1 = x->c->clip_y1;
+        while (F(lines) * 18.0f * s > avail && s > floor_s) {
+            s = fmaxf(floor_s, s - 0.05f);
+            lines = wrap_lines(tw, page, s);
+        }
+        lh = 18.0f * s;
+        visible = (int)(avail / lh);
+        if (visible < 1) visible = 1;
+        app->help_scroll_max = lines > visible ? lines - visible : 0;
+        if (app->help_scroll > app->help_scroll_max) app->help_scroll = app->help_scroll_max;
+        if (app->help_scroll < 0) app->help_scroll = 0;
+        sr_canvas_set_clip(x->c, (int)cx, (int)y, (int)w, (int)(F(visible) * lh));
+        text_wrap(x->c, cx + 40.0f * L->u, y - F(app->help_scroll) * lh, tw, page, INK, 1.0f, s, false);
+        x->c->clip_x0 = cx0;
+        x->c->clip_y0 = cy0;
+        x->c->clip_x1 = cx1;
+        x->c->clip_y1 = cy1;
+        if (app->help_scroll_max > 0) {
+            float track = F(visible) * lh, bx = cx + w - 30.0f * L->u;
+            float thumb = fmaxf(24.0f * L->u, track * F(visible) / F(lines));
+            float ty = y + (track - thumb) * F(app->help_scroll) / F(app->help_scroll_max);
+            hm_round_rect(x->c, bx, y, 8.0f * L->u, track, 4.0f * L->u, 0xe6dccb, 1.0f);
+            hm_round_rect(x->c, bx, ty, 8.0f * L->u, thumb, 4.0f * L->u, TEAL, 1.0f);
+        }
+    }
     {
         float bw = 200.0f * L->u, bh = 50.0f * L->u, by = cy + h - bh - 22.0f * L->u;
         button(x, cx + 30.0f * L->u, by, bw, bh, "BACK", "LEFT", false, app->help_page > 0, HM_HIT_ACTION, HM_ACT_LEFT);

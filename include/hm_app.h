@@ -193,6 +193,8 @@ typedef struct hm_app {
     int pause_row;
     int settings_row;
     int help_page;
+    int help_scroll;           /* lines scrolled on a help page that does not fit */
+    int help_scroll_max;       /* set by the renderer each frame: 0 when the page fits */
     int setup_category;        /* -1 mixed .. count-1 */
     int setup_difficulty;
     bool setup_on_difficulty;  /* focus on the difficulty row */

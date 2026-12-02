@@ -260,6 +260,33 @@ static void test_hints(void)
     }
 }
 
+static void test_help_scrolls_when_small(void)
+{
+    hm_cells g;
+    fresh(12);
+    hm_app_open_overlay(&app, HM_OVERLAY_HELP);
+    hm_app_action(&app, HM_ACT_RIGHT); /* GAME MODES: the longest page */
+    CHECK_EQ_U(app.help_page, 1u);
+    CHECK(hm_cells_init(&g, 60, 20));
+    hm_tui_render(&app, &g);
+    CHECK(app.help_scroll_max > 0);
+    hm_app_action(&app, HM_ACT_DOWN);
+    CHECK_EQ_U(app.help_page, 1u); /* Down scrolls instead of turning the page */
+    CHECK_EQ_U(app.help_scroll, 1u);
+    hm_app_action(&app, HM_ACT_UP);
+    CHECK_EQ_U(app.help_scroll, 0u);
+    hm_app_action(&app, HM_ACT_UP);
+    CHECK_EQ_U(app.help_page, 0u); /* at the top, Up turns back a page */
+    hm_cells_free(&g);
+    /* a big grid fits the page, so Down turns pages as before */
+    CHECK(hm_cells_init(&g, 160, 50));
+    hm_tui_render(&app, &g);
+    CHECK_EQ_U(app.help_scroll_max, 0u);
+    hm_app_action(&app, HM_ACT_DOWN);
+    CHECK_EQ_U(app.help_page, 1u);
+    hm_cells_free(&g);
+}
+
 static void test_pause_and_overlays(void)
 {
     fresh(5);
@@ -906,6 +933,7 @@ int main(void)
     RUN(test_keyboard_cursor_and_repeat);
     RUN(test_hints);
     RUN(test_pause_and_overlays);
+    RUN(test_help_scrolls_when_small);
     RUN(test_settings_values);
     RUN(test_daily_flow);
     RUN(test_duel_flow);

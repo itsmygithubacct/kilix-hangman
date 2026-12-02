@@ -28,7 +28,7 @@ The keyboard layout on screen can be QWERTY or alphabetical (Settings).
 | Choose | Enter or Space | Left click | A |
 | Back | Esc or Backspace | Right click | B |
 | Change a setting | Left/Right | Click either side of the value | D-pad left/right |
-| Help pages | Left/Right; Enter turns the page and closes after the last | Click | Shoulders, A |
+| Help pages | Left/Right; Enter turns the page and closes after the last; Up/Down scroll a page that does not fit | Click, wheel | Shoulders, A, d-pad |
 
 On the title screen Start also chooses. When the game is idle on the title
 screen for a while, the attract demo starts; any key, click or button returns

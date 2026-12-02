@@ -689,7 +689,8 @@ static void draw_setup(tctx *t)
             }
             dx += tlen(buf) + 4;
         }
-        button(t, x + w - 17, dy, "Enter: start", true, true, HM_HIT_ACTION, HM_ACT_CONFIRM);
+        /* only when it fits beside the difficulties; the footer says it too */
+        if (dx - 2 < x + w - 17) button(t, x + w - 17, dy, "Enter: start", true, true, HM_HIT_ACTION, HM_ACT_CONFIRM);
     }
     footer(t, "Arrows choose  Enter start  Esc back");
 }
@@ -738,6 +739,14 @@ static void draw_stats(tctx *t)
     snprintf(buf, sizeof(buf), "Played %u   Won %u%%   Streak %u   Best %u   Daily streak %u   Best altitude %u", played,
              played ? won * 100u / played : 0u, p->modes[0].streak, p->modes[0].best_streak, p->daily_streak,
              p->climb_best_altitude);
+    if (tlen(buf) > w - 6) {
+        /* narrow: two lines, and everything below moves down one */
+        snprintf(buf, sizeof(buf), "Played %u  Won %u%%  Streak %u  Best %u", played, played ? won * 100u / played : 0u,
+                 p->modes[0].streak, p->modes[0].best_streak);
+        hm_cells_text(t->g, x + 3, y + 1, buf, TEAL_DARK, CARD, HM_ATTR_BOLD);
+        snprintf(buf, sizeof(buf), "Daily streak %u  Best altitude %u", p->daily_streak, p->climb_best_altitude);
+        ++y, --h;
+    }
     hm_cells_text(t->g, x + 3, y + 1, buf, TEAL_DARK, CARD, HM_ATTR_BOLD);
     hm_cells_text(t->g, x + 3, y + 3, "Misses per solved word", INK, CARD, HM_ATTR_BOLD);
     for (i = 0; i <= HM_MAX_BALLOONS; ++i)
@@ -752,13 +761,25 @@ static void draw_stats(tctx *t)
         snprintf(buf, sizeof(buf), " %u", p->distribution[i]);
         hm_cells_text(t->g, x + 6 + (len < 1 ? 1 : len), row, buf, INK_SOFT, CARD, 0);
     }
-    for (i = 0, row = y + 4; i < HM_STATS_MODES; ++i, ++row) {
-        snprintf(buf, sizeof(buf), "%-12s %4u played %4u won", names[i], p->modes[i].played, p->modes[i].won);
-        hm_cells_text(t->g, x + w / 2 + 2, row, buf, INK, CARD, 0);
+    {
+        int col = x + w / 2 + 2, room = x + w - 2 - col;
+        bool narrow = room < 30;
+        for (i = 0, row = y + 4; i < HM_STATS_MODES; ++i, ++row) {
+            if (narrow) snprintf(buf, sizeof(buf), "%-11s %u/%u won", names[i], p->modes[i].won, p->modes[i].played);
+            else snprintf(buf, sizeof(buf), "%-12s %4u played %4u won", names[i], p->modes[i].played, p->modes[i].won);
+            hm_cells_text(t->g, col, row, buf, INK, CARD, 0);
+        }
+        snprintf(buf, sizeof(buf), "Letter accuracy %u%%", p->letters_guessed ? p->letters_hit * 100u / p->letters_guessed : 0u);
+        if (narrow) {
+            hm_cells_text(t->g, col, row + 1, buf, INK, CARD, 0);
+            snprintf(buf, sizeof(buf), "Hints %u   Yarn %u", p->hints_used, p->yarn);
+            hm_cells_text(t->g, col, row + 2, buf, INK, CARD, 0);
+        } else {
+            size_t n = strlen(buf);
+            snprintf(buf + n, sizeof(buf) - n, "   Hints %u   Yarn %u", p->hints_used, p->yarn);
+            hm_cells_text(t->g, col, row + 1, buf, INK, CARD, 0);
+        }
     }
-    snprintf(buf, sizeof(buf), "Letter accuracy %u%%   Hints %u   Yarn %u",
-             p->letters_guessed ? p->letters_hit * 100u / p->letters_guessed : 0u, p->hints_used, p->yarn);
-    hm_cells_text(t->g, x + w / 2 + 2, row + 1, buf, INK, CARD, 0);
     footer(t, "Enter or Esc to return");
 }
 
@@ -883,20 +904,42 @@ static void draw_help(tctx *t)
     snprintf(title, sizeof(title), "%s  %d/%d", titles[app->help_page], app->help_page + 1, HM_HELP_PAGES);
     overlay_box(t, w, h, title, &x, &y);
     w = t->W - 2 < w ? t->W - 2 : w;
-    row = y + 3;
-    while (*p && row < y + h - 3) {
-        int max = w - 6, n = 0, brk = -1;
-        while (p[n] && p[n] != '\n' && n < max) {
-            if (p[n] == ' ') brk = n;
-            ++n;
+    {
+        /* wrap the page, then show the rows that fit; Up/Down scroll the rest */
+        int visible = h - 6, lines = 0, k, max = w - 8;
+        const char *starts[160];
+        int lens[160];
+        if (visible < 1) visible = 1;
+        if (max > (int)sizeof(line) - 1) max = (int)sizeof(line) - 1;
+        while (*p && lines < 160) {
+            int n = 0, brk = -1;
+            while (p[n] && p[n] != '\n' && n < max) {
+                if (p[n] == ' ') brk = n;
+                ++n;
+            }
+            if (p[n] && p[n] != '\n' && brk > 0) n = brk;
+            starts[lines] = p;
+            lens[lines++] = n;
+            p += n;
+            while (*p == ' ') ++p;
+            if (*p == '\n') ++p;
         }
-        if (p[n] && p[n] != '\n' && brk > 0) n = brk;
-        memcpy(line, p, (size_t)n);
-        line[n] = '\0';
-        hm_cells_text(t->g, x + 3, row++, line, INK, CARD, 0);
-        p += n;
-        while (*p == ' ') ++p;
-        if (*p == '\n') ++p;
+        app->help_scroll_max = lines > visible ? lines - visible : 0;
+        if (app->help_scroll > app->help_scroll_max) app->help_scroll = app->help_scroll_max;
+        if (app->help_scroll < 0) app->help_scroll = 0;
+        for (k = 0, row = y + 3; k < visible && app->help_scroll + k < lines; ++k, ++row) {
+            memcpy(line, starts[app->help_scroll + k], (size_t)lens[app->help_scroll + k]);
+            line[lens[app->help_scroll + k]] = '\0';
+            hm_cells_text(t->g, x + 3, row, line, INK, CARD, 0);
+        }
+        if (app->help_scroll_max > 0) {
+            int thumb = visible * visible / lines, top;
+            if (thumb < 1) thumb = 1;
+            top = (visible - thumb) * app->help_scroll / app->help_scroll_max;
+            for (k = 0; k < visible; ++k)
+                hm_cells_put(t->g, x + w - 4, y + 3 + k, k >= top && k < top + thumb ? 0x2588 : 0x2502,
+                             k >= top && k < top + thumb ? TEAL : 0xd8c8a8, CARD, 0);
+        }
     }
     button(t, x + 2, y + h - 2, "< Left", app->help_page > 0, false, HM_HIT_ACTION, HM_ACT_LEFT);
     button(t, x + w / 2 - 6, y + h - 2, "Esc: close", true, false, HM_HIT_ACTION, HM_ACT_BACK);

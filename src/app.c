@@ -331,7 +331,7 @@ void hm_app_open_overlay(hm_app *app, hm_overlay overlay)
     if (overlay == HM_OVERLAY_HELP || overlay == HM_OVERLAY_SETTINGS) {
         if (app->overlay != HM_OVERLAY_HELP && app->overlay != HM_OVERLAY_SETTINGS)
             app->overlay_return = app->overlay;
-        if (overlay == HM_OVERLAY_HELP) app->help_page = 0;
+        if (overlay == HM_OVERLAY_HELP) app->help_page = 0, app->help_scroll = 0;
         if (overlay == HM_OVERLAY_SETTINGS) app->settings_row = 0;
     } else if (overlay == HM_OVERLAY_PAUSE) {
         app->pause_row = 0;
@@ -803,12 +803,19 @@ static void overlay_action(hm_app *app, hm_action a)
         }
         break;
     case HM_OVERLAY_HELP:
-        if (a == HM_ACT_LEFT || a == HM_ACT_UP) {
-            if (app->help_page > 0) --app->help_page, cue(app, HM_CUE_MENU_MOVE, 0.6f, 1.0f, 0.0f);
+        /* Up/Down scroll a page that does not fit the window; otherwise they turn pages */
+        if (a == HM_ACT_UP && app->help_scroll > 0) {
+            --app->help_scroll;
+        } else if (a == HM_ACT_DOWN && app->help_scroll < app->help_scroll_max) {
+            ++app->help_scroll;
+        } else if (a == HM_ACT_LEFT || a == HM_ACT_UP) {
+            if (app->help_page > 0) --app->help_page, app->help_scroll = 0, cue(app, HM_CUE_MENU_MOVE, 0.6f, 1.0f, 0.0f);
         } else if (a == HM_ACT_RIGHT || a == HM_ACT_DOWN) {
-            if (app->help_page < HM_HELP_PAGES - 1) ++app->help_page, cue(app, HM_CUE_MENU_MOVE, 0.6f, 1.0f, 0.0f);
+            if (app->help_page < HM_HELP_PAGES - 1)
+                ++app->help_page, app->help_scroll = 0, cue(app, HM_CUE_MENU_MOVE, 0.6f, 1.0f, 0.0f);
         } else if (a == HM_ACT_CONFIRM) {
-            if (app->help_page < HM_HELP_PAGES - 1) ++app->help_page, cue(app, HM_CUE_MENU_MOVE, 0.6f, 1.0f, 0.0f);
+            if (app->help_page < HM_HELP_PAGES - 1)
+                ++app->help_page, app->help_scroll = 0, cue(app, HM_CUE_MENU_MOVE, 0.6f, 1.0f, 0.0f);
             else close_overlay(app), cue(app, HM_CUE_MENU_BACK, 0.7f, 1.0f, 0.0f);
         } else if (a == HM_ACT_BACK || a == HM_ACT_HELP) {
             close_overlay(app);
