@@ -28,22 +28,34 @@ static void on_signal(int sig)
     g_stop = 1;
 }
 
-static void write_all(const char *p, size_t n)
+/* The input side leaves the tty non-blocking, so a big frame (a full
+ * redraw after a resize) can fill the pty: wait for room instead of
+ * dropping the rest. Returns false if the frame could not be written. */
+static bool write_all(const char *p, size_t n)
 {
+    int stalls = 0;
     while (n > 0) {
         ssize_t w = write(STDOUT_FILENO, p, n);
         if (w < 0) {
             if (errno == EINTR) continue;
-            return;
+            if ((errno == EAGAIN || errno == EWOULDBLOCK) && stalls < 50) {
+                struct pollfd pfd = {STDOUT_FILENO, POLLOUT, 0};
+                ++stalls;
+                (void)poll(&pfd, 1, 100);
+                continue;
+            }
+            return false;
         }
+        stalls = 0;
         p += w;
         n -= (size_t)w;
     }
+    return true;
 }
 
 static void puts_out(const char *s)
 {
-    write_all(s, strlen(s));
+    (void)write_all(s, strlen(s));
 }
 
 static void term_size(int *cols, int *rows)
@@ -174,8 +186,8 @@ int hm_text_run(hm_session *session)
         }
         hm_tui_render(app, &screen[cur]);
         n = hm_cells_diff(have_prev ? &screen[cur ^ 1] : NULL, &screen[cur], color, buf, cap);
-        if (n) write_all(buf, n);
-        have_prev = n != 0;
+        /* anything short of the whole frame means a full redraw next time */
+        have_prev = n != 0 && write_all(buf, n);
         cur ^= 1;
     }
     puts_out("\x1b[0m\x1b[2J\x1b[?25h\x1b[?1049l");
