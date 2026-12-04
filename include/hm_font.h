@@ -1,7 +1,7 @@
 #ifndef HM_FONT_H
 #define HM_FONT_H
 
-/* Rounded display font: A-Z, 0-9 and a little punctuation (lowercase is
+/* Geometric display font: A-Z, 0-9 and a little punctuation (lowercase is
  * drawn as uppercase). Height is the cap height in pixels. */
 
 #include "soft_raster.h"

@@ -31,6 +31,9 @@ grep -q '^daily word #' "$work/out" && ok || bad "--daily prints the word number
 
 expect_status 0 "render title" "$bin" --render-test "$work/title.png" title --size=640x360
 head -c 8 "$work/title.png" | od -An -tx1 | tr -d ' \n' | grep -q '^89504e470d0a1a0a$' && ok || bad "PNG signature"
+expect_status 0 "render balloon burst" "$bin" --render-test "$work/pop.png" pop --size=640x360
+expect_status 0 "replay balloon burst" "$bin" --render-test "$work/replay.png" pop --size=640x360
+cmp -s "$work/pop.png" "$work/replay.png" && ok || bad "burst frame replay"
 expect_status 0 "render ppm at a custom size" "$bin" --render-test "$work/s.ppm" play --size=320x240
 head -c 2 "$work/s.ppm" | grep -q P6 && ok || bad "PPM header"
 expect_status 0 "text edition as plain text" "$bin" --render-test "$work/t.txt" title --edition=text

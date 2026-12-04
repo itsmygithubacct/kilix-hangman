@@ -24,7 +24,8 @@ typedef enum hm_image_id {
     HM_IMG_AVATAR_KILIX,
     HM_IMG_AVATAR_MOCHI,
     HM_IMG_ICON,
-    HM_IMG_COUNT
+    HM_IMG_BALLOON_FIRST,
+    HM_IMG_COUNT = HM_IMG_BALLOON_FIRST + HM_MAX_BALLOONS
 } hm_image_id;
 
 typedef struct hm_art {

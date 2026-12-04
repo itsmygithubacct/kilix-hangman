@@ -226,6 +226,19 @@ static void s_help(hm_app *app)
     ticks(app, 30);
 }
 
+static void s_quit(hm_app *app)
+{
+    hm_app_open_overlay(app, HM_OVERLAY_CONFIRM_QUIT);
+    ticks(app, 30);
+}
+
+static void s_pop(hm_app *app)
+{
+    classic(app, 0);
+    hm_app_char(app, (uint32_t)wrong_letter(app, 0));
+    ticks(app, 4);
+}
+
 static void s_settings(hm_app *app)
 {
     ticks(app, 90);
@@ -300,6 +313,8 @@ static const scene scenes[] = {
     {"duel", "Two Players: guessing a phrase", s_duel, 1600, 900, 100, 30},
     {"pause", "pause menu over a game", s_pause, 1600, 900, 100, 30},
     {"help", "help overlay", s_help, 1600, 900, 100, 30},
+    {"quit", "quit confirmation", s_quit, 1600, 900, 100, 30},
+    {"pop", "burst just after a miss", s_pop, 1600, 900, 80, 24},
     {"settings", "settings overlay", s_settings, 1600, 900, 100, 30},
     {"stats", "statistics", s_stats, 1600, 900, 100, 30},
     {"scores", "Sky Climb high scores", s_scores, 1600, 900, 100, 30},

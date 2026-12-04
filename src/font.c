@@ -1,9 +1,4 @@
-/*
- * Rounded display font for tiles, keys, headings and the title. Each glyph
- * is a 5x7 dot grid (authored for this game); dots are joined to their
- * neighbours with round-capped strokes, which gives soft marker-like
- * letters at any size.
- */
+/* Hand-lettered geometric capitals for the flight board. */
 #include "hm_font.h"
 
 #include <math.h>
@@ -70,6 +65,40 @@ float hm_font_width(const char *text, float height)
     size_t n = text ? strlen(text) : 0;
     if (n == 0) return 0.0f;
     return cell * (6.0f * (float)n - 1.0f);
+}
+
+/* Each pair is a pen position on a four-by-six drafting grid. A space
+ * lifts the pen for a crossbar or a separate stroke. */
+static const char *const capitals[26] = {
+    "062046 1434", "0006364544340300 003041423303", "4130100105163645",
+    "0600304145453606", "40000646 0333", "400006 0333",
+    "4130100105163645454323", "0006 4046 0343", "0040 2026 0646",
+    "4045351605", "0006 400346", "000646", "0600234046",
+    "06004640", "103041453616050110", "0600304142320300",
+    "103041453616050110 2446", "0600304142320300 2346",
+    "413010010212334445361605", "0040 2026", "000516364540",
+    "002640", "0006234640", "0046 4006", "002340 2326",
+    "00400646"
+};
+
+static void draw_capital(sr_canvas *c, const char *path, float x, float y,
+                         float cell, float width, uint32_t rgb, float alpha)
+{
+    float last_x = 0, last_y = 0;
+    bool connected = false;
+    while (*path) {
+        if (*path == ' ') {
+            ++path;
+            connected = false;
+            continue;
+        }
+        float px = x + ((float)(*path++ - '0') + 0.5f) * cell;
+        float py = y + ((float)(*path++ - '0') + 0.5f) * cell;
+        if (connected) sr_line(c, last_x, last_y, px, py, width, rgb, alpha, 0, 0);
+        last_x = px;
+        last_y = py;
+        connected = true;
+    }
 }
 
 static void draw_glyph(sr_canvas *c, const uint8_t *rows, float x, float y, float cell, float width, uint32_t rgb,
@@ -139,7 +168,10 @@ static const glyph_sprite *glyph_for(char ch, float cell, float width)
     w = (int)ceilf(cell * 5.0f) + pad * 2;
     h = (int)ceilf(cell * 7.0f) + pad * 2;
     if (!sr_canvas_init(&g->img, w, h)) return NULL;
-    draw_glyph(&g->img, rows, (float)pad, (float)pad, cell, width, 0xffffff, 1.0f);
+    char upper = ch >= 'a' && ch <= 'z' && ch != 'x' ? (char)(ch - 32) : ch;
+    if (upper >= 'A' && upper <= 'Z')
+        draw_capital(&g->img, capitals[upper - 'A'], (float)pad, (float)pad, cell, width, 0xffffff, 1.0f);
+    else draw_glyph(&g->img, rows, (float)pad, (float)pad, cell, width, 0xffffff, 1.0f);
     g->pad = pad;
     g->key = key;
     g->used = cache_clock;

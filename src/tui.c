@@ -5,20 +5,21 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-#define INK 0x2b2340u
-#define INK_SOFT 0x6a6280u
-#define CARD 0xfff8ecu
-#define CARD2 0xf3ead8u
-#define TEAL 0x1f9e9au
-#define TEAL_DARK 0x146f6cu
-#define ORANGE 0xf28c28u
-#define GOLD 0xffc83du
-#define RED 0xd6453du
-#define GREEN 0x3ea862u
-#define LILAC 0x7d62c6u
-#define HUD_BG 0x2a2240u
+#define INK 0x183b40u
+#define INK_SOFT 0x4a6463u
+#define CARD 0xfff1d3u
+#define CARD2 0xeadbbdu
+#define TEAL 0x176b70u
+#define TEAL_DARK 0x19565bu
+#define ORANGE 0xad4028u
+#define GOLD 0xf4c56eu
+#define RED 0xa33728u
+#define GREEN 0x23725eu
+#define LILAC 0x735071u
+#define HUD_BG 0x143a40u
 #define CREAM 0xfff3dcu
 #define CAT 0xf29a3au
 #define WOOD 0xb07a3au
@@ -71,10 +72,10 @@ static void sky(tctx *t, uint32_t top, uint32_t bottom, int y0, int y1)
 static void sky_for(tctx *t, unsigned style)
 {
     hm_cells *g = t->g;
-    int x, ground = t->H - 2;
+    int x;
     switch (style) {
     case 1: /* sunset */
-        sky(t, 0xb98ac6, 0xf6b07c, 0, t->H);
+        sky(t, 0xab786c, 0xf3c485, 0, t->H);
         for (x = 0; x < t->W; ++x) {
             int h = 1 + (int)(1.5 + 1.5 * sin((double)x * 0.35) + sin((double)x * 0.13));
             int y;
@@ -83,7 +84,7 @@ static void sky_for(tctx *t, unsigned style)
         }
         break;
     case 2: /* night */
-        sky(t, 0x1d1b4a, 0x5a3f8a, 0, t->H);
+        sky(t, 0x132f43, 0x496474, 0, t->H);
         for (x = 0; x < t->W * t->H / 40; ++x) {
             uint32_t h = (uint32_t)x * 2654435761u;
             hm_cells_put(g, (int)(h % (uint32_t)t->W), (int)((h >> 12) % (uint32_t)t->H),
@@ -92,18 +93,16 @@ static void sky_for(tctx *t, unsigned style)
         hm_cells_text(g, 3, 2, "(", 0xfff2b0, HM_KEEP_BG, HM_ATTR_BOLD);
         break;
     default: /* meadow */
-        sky(t, 0x6fb6ef, 0xcfeaff, 0, ground);
+        sky(t, 0x68969b, 0xf4deb3, 0, t->H);
         for (x = 0; x < t->W; ++x) {
-            /* height in half cells for a smooth skyline */
-            int h2 = 4 + (int)(2.0 + 1.8 * sin((double)x * 0.06) + 0.9 * sin((double)x * 0.17 + 1.0)), y;
-            int top = t->H - 1 - h2 / 2;
-            uint32_t grass = 0x6ab84f, deep = 0x4f9a3c;
-            for (y = top + 1; y < t->H; ++y)
-                hm_cells_put(g, x, y, ' ', grass, mix(grass, deep, (float)(y - top) / 4.0f), 0);
-            if (h2 & 1) hm_cells_put(g, x, top, 0x2584, grass, HM_KEEP_BG, 0);
-            else hm_cells_put(g, x, top, ' ', grass, grass, 0);
-            if ((x * 7) % 11 == 3 && top + 2 < t->H) hm_cells_put(g, x, top + 1, 0x00b7, 0xfff2a0, HM_KEEP_BG, 0);
-            if ((x * 5) % 13 == 6 && top + 2 < t->H) hm_cells_put(g, x, top + 2, 0x00b7, 0xf7a8c8, HM_KEEP_BG, 0);
+            int ridge = abs((x + 7) % 34 - 17);
+            int summit = t->H - 4 - ridge * t->H / 76;
+            int foot = t->H - 2 - abs((x + 25) % 46 - 23) * t->H / 130;
+            uint32_t slope = (x + 7) % 34 < 17 ? 0x528084 : 0x345b65;
+            hm_cells_fill(g, x, summit, 1, t->H - summit, ' ', slope, slope);
+            hm_cells_put(g, x, summit, 0x2584, CREAM, 0xb7c9b9, 0);
+            if (ridge > 12) hm_cells_put(g, x, summit + 1, 0x2580, CREAM, slope, 0);
+            hm_cells_fill(g, x, foot, 1, t->H - foot, ' ', HUD_BG, HUD_BG);
         }
         break;
     }
@@ -160,51 +159,45 @@ static void string_line(tctx *t, int x0, int y0, int x1, int y1)
     }
 }
 
-/* Kilix in the basket, 11 columns wide, 6 rows from the ears down. */
-static const char *const cat_face[HM_POSE_COUNT] = {
-    " ( o . o ) ",
-    " ( O . O;) ",
-    " ( ^ v ^ ) ",
-    " ( - . - ) ",
-};
+/* Two pigment samples per character cell keep the pilot legible across
+ * both bright sky and shaded slopes. Dots leave the scenery visible. */
+static uint32_t pilot_ink(char sample, bool mochi)
+{
+    switch (sample) {
+    case 'f': return mochi ? 0x626868 : 0xd88741;
+    case 'i': return INK;
+    case 'w': return CREAM;
+    case 'g': return GOLD;
+    case 's': return mochi ? GOLD : TEAL_DARK;
+    case 'b': return 0x955d34;
+    default: return 0xcca066;
+    }
+}
 
 static void draw_kilix(tctx *t, int x, int y, hm_pose pose, bool mochi)
 {
-    hm_cells *g = t->g;
-    uint32_t fur = mochi ? 0xf1ebe2 : CAT, eye = mochi ? 0x4a7fd0 : 0x2f8a3a, scarf = mochi ? 0xd23a3a : 0x1fb5b0;
-    int i;
+    static const char *const pilot[] = {
+        "..fi...if..", "..ffgifff..", ".ffiggigff.", ".ffiggigff.",
+        ".ffwfffwff.", ".ffiwwwiff.", "..wwfiwww..", "...wwwww...",
+        ".sssssffff.", "ss.fsssss..", ".ggggggggg.", ".bdbdbdbdb.",
+        "..dbdbdbd..", "..bbbbbbb.."
+    };
     if (pose == HM_POSE_UMBRELLA) {
-        hm_cells_text(g, x + 2, y - 2, "\xe2\x96\x84\xe2\x96\x84\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x84\xe2\x96\x84",
-                      0x1fb5b0, HM_KEEP_BG, 0);
-        hm_cells_text(g, x + 1, y - 1, "\xe2\x96\x80\xe2\x96\x80\xe2\x96\x80\xe2\x96\x80\xe2\x96\x88\xe2\x96\x80\xe2\x96\x80\xe2\x96\x80\xe2\x96\x80",
-                      0xf6c915, HM_KEEP_BG, 0);
-        hm_cells_put(g, x + 5, y - 1, 0x2502, 0x6a4a2a, HM_KEEP_BG, 0);
+        hm_cells_text(t->g, x + 2, y - 2, "▄█████▄", ORANGE, HM_KEEP_BG, 0);
+        hm_cells_text(t->g, x, y - 1, "▀▀▀▀▀│▀▀▀▀▀", RED, HM_KEEP_BG, 0);
     }
-    if (pose == HM_POSE_CHEER) {
-        hm_cells_put(g, x, y + 1, '\\', fur, HM_KEEP_BG, HM_ATTR_BOLD);
-        hm_cells_put(g, x + 10, y + 1, '/', fur, HM_KEEP_BG, HM_ATTR_BOLD);
-    }
-    hm_cells_text(g, x + 2, y, "/\\", fur, HM_KEEP_BG, HM_ATTR_BOLD);
-    hm_cells_text(g, x + 7, y, "/\\", fur, HM_KEEP_BG, HM_ATTR_BOLD);
-    if (mochi) hm_cells_text(g, x + 4, y, "\xe2\x96\x84\xe2\x96\x88\xe2\x96\x84", 0xd23a3a, HM_KEEP_BG, 0);
-    else hm_cells_text(g, x + 4, y, "o=o", 0xd9a441, HM_KEEP_BG, HM_ATTR_BOLD);
-    hm_cells_text(g, x, y + 1, cat_face[pose], fur, HM_KEEP_BG, HM_ATTR_BOLD);
-    for (i = 0; i < 11; ++i) {
-        hm_cell *c = hm_cells_at(g, x + i, y + 1);
-        if (!c) continue;
-        if (c->ch == 'o' || c->ch == 'O' || c->ch == '^' || c->ch == '-') c->fg = eye;
-        if (c->ch == '.' || c->ch == 'v') c->fg = 0xe07a8a;
-        if (c->ch == ';') c->fg = 0x5aa0e8;
-    }
-    hm_cells_text(g, x + 3, y + 2, "~~~~~", scarf, HM_KEEP_BG, HM_ATTR_BOLD);
-    hm_cells_put(g, x + 2, y + 2, '(', fur, HM_KEEP_BG, HM_ATTR_BOLD);
-    hm_cells_put(g, x + 8, y + 2, ')', fur, HM_KEEP_BG, HM_ATTR_BOLD);
-    for (i = 0; i < 11; ++i) hm_cells_put(g, x + i, y + 3, 0x2584, 0xe8b56a, HM_KEEP_BG, 0);
-    hm_cells_put(g, x + 3, y + 3, 0x2588, fur, 0xe8b56a, 0);
-    hm_cells_put(g, x + 7, y + 3, 0x2588, fur, 0xe8b56a, 0);
-    for (i = 0; i < 11; ++i) {
-        hm_cells_put(g, x + i, y + 4, i % 2 ? 0x2592 : 0x2593, 0xd9964a, 0x8a5a2a, 0);
-        if (i > 0 && i < 10) hm_cells_put(g, x + i, y + 5, 0x2580, 0x8a5a2a, HM_KEEP_BG, 0);
+    for (int row = 0; row < 7; ++row) {
+        for (int col = 0; col < 11; ++col) {
+            char top = pilot[2 * row][col], bot = pilot[2 * row + 1][col];
+            int xx = x + col, yy = y + row;
+            hm_cell *cell = hm_cells_at(t->g, xx, yy);
+            if (!cell || (top == '.' && bot == '.')) continue;
+            if (pose == HM_POSE_CHEER && row == 2 && (col == 3 || col == 7)) top = 'i', bot = 'w';
+            if (pose == HM_POSE_WORRIED && row == 3 && col == 5) bot = 'i';
+            hm_cells_put(t->g, xx, yy, top == '.' ? 0x2584 : 0x2580,
+                         pilot_ink(top == '.' ? bot : top, mochi),
+                         top == '.' || bot == '.' ? cell->bg : pilot_ink(bot, mochi), 0);
+        }
     }
 }
 
@@ -282,7 +275,7 @@ static void draw_scene(tctx *t)
     scene_point(t, bxn, byn, &kx, &ky);
     kx -= 5;
     ky += 1;
-    if (ky + 6 > t->sy + t->sh) ky = t->sy + t->sh - 6;
+    if (ky + 7 > t->sy + t->sh) ky = t->sy + t->sh - 7;
     for (i = 0; i < count; ++i) {
         float nx, ny;
         int x, y;
@@ -565,8 +558,10 @@ static void draw_play(tctx *t)
     }
     if (app->screen == HM_SCREEN_DEMO)
         ctext(t, t->W / 2, t->H - 1, "  DEMO - press any key  ", GOLD, HUD_BG, HM_ATTR_BOLD);
-    else
-        hm_cells_text(t->g, 1, t->H - 1, "A-Z guess  arrows+Enter  1/2 hints  Esc pause  ? help", 0x3a3450, HM_KEEP_BG, 0);
+    else {
+        hm_cells_fill(t->g, 0, t->H - 1, t->W, 1, ' ', CREAM, HUD_BG);
+        hm_cells_text(t->g, 1, t->H - 1, "A-Z guess  arrows+Enter  1/2 hints  Esc pause  ? help", CREAM, HUD_BG, 0);
+    }
     if (app->screen == HM_SCREEN_PLAY && r->state != HM_ROUND_PLAYING) result_card(t);
 }
 
@@ -598,35 +593,27 @@ static void big_word(tctx *t, int x, int y, int px, uint32_t color)
 static void draw_title(tctx *t)
 {
     hm_app *app = t->app;
-    int i, mw = 34, mx, my, bx = t->W / 2;
+    int i, mw = t->W / 2, mx = t->W - mw, bx = mx / 2;
+    int my = (t->H - HM_TITLE_COUNT) / 2;
+    if (my < 6) my = 6;
     sky_for(t, 0);
     clouds(t, 0);
-    for (i = 0; i < 6; ++i) {
-        double speed = 1.2 + 0.4 * (double)(i % 3);
-        int x = (int)((double)t->W * fmod((double)i * 0.618 + 0.05, 1.0));
-        int y = t->H - 1 - (int)fmod(app->time * speed + (double)i * 7.0, (double)(t->H + 4));
+    for (i = 0; i < 3; ++i) {
+        int x = bx - 7 + i * 5, y = t->H / 2 - 2 + i % 2;
         draw_balloon(t, x, y, hm_balloon_color((unsigned)i), 1.0f);
-        string_line(t, x + 1, y + 2, x + 1, y + 3);
+        string_line(t, x + 1, y + 3, bx, t->H - 8);
     }
-    my = 2;
-    {
-        int px = t->W >= 72 ? 2 : 1, ww = 29 * px;
-        big_word(t, bx - ww / 2 + 1, my, px, 0x9a4a12);
-        big_word(t, bx - ww / 2, my, px, ORANGE);
-    }
-    ctext(t, bx, my + 5, "H  A  N  G  M  A  N", TEAL_DARK, HM_KEEP_BG, HM_ATTR_BOLD);
-    ctext(t, bx, my + 6, "a balloon word game", 0x2a4a6a, HM_KEEP_BG, 0);
-    my += 8;
-    if (my + HM_TITLE_COUNT + 4 > t->H) my = t->H - HM_TITLE_COUNT - 4;
-    mx = bx - mw / 2;
-    hm_cells_box(t->g, mx, my, mw, HM_TITLE_COUNT + 2, 0xd8c8a8, CARD, true);
+    draw_kilix(t, bx - 5, t->H - 10, HM_POSE_IDLE, false);
+    hm_cells_fill(t->g, mx, 0, mw, t->H, ' ', CREAM, HUD_BG);
+    big_word(t, mx + (mw - 29) / 2, my - 6, 1, GOLD);
+    ctext(t, mx + mw / 2, my - 2, "H A N G M A N", CREAM, HUD_BG, HM_ATTR_BOLD);
     for (i = 0; i < HM_TITLE_COUNT; ++i) {
         bool sel = i == app->title_row;
         char lab[48];
         snprintf(lab, sizeof(lab), "%s", hm_title_label((hm_title_item)i));
         upper(lab);
         if (sel) hm_cells_fill(t->g, mx + 1, my + 1 + i, mw - 2, 1, ' ', 0xffffff, ORANGE);
-        hm_cells_text(t->g, mx + 4, my + 1 + i, lab, sel ? 0xffffff : INK, sel ? ORANGE : CARD, HM_ATTR_BOLD);
+        hm_cells_text(t->g, mx + 4, my + 1 + i, lab, sel ? 0xffffff : CREAM, sel ? ORANGE : HUD_BG, HM_ATTR_BOLD);
         if (sel) hm_cells_put(t->g, mx + 2, my + 1 + i, 0x2022, 0xffffff, ORANGE, 0);
         if (i == HM_TITLE_DAILY) {
             bool done = hm_profile_daily_done(&app->profile, app->today);
@@ -634,8 +621,8 @@ static void draw_title(tctx *t)
         }
         hm_app_add_hit(app, mx + 1, my + 1 + i, mw - 2, 1, HM_HIT_ROW, i);
     }
-    ctext(t, bx, my + HM_TITLE_COUNT + 2, hm_title_blurb((hm_title_item)app->title_row), INK, HM_KEEP_BG, 0);
-    ctext(t, bx, t->H - 1, "Up/Down choose  Enter select  ? help  Esc quit", 0x2a3040, HM_KEEP_BG, 0);
+    hm_cells_fill(t->g, 0, t->H - 1, t->W, 1, ' ', CREAM, HUD_BG);
+    ctext(t, t->W / 2, t->H - 1, "Up/Down choose   Enter select   ? help   Esc quit", CREAM, HUD_BG, 0);
 }
 
 /* ---- menu screens --------------------------------------------------------- */
@@ -654,7 +641,7 @@ static void frame(tctx *t, const char *title, int *x, int *y, int *w, int *h)
 
 static void footer(tctx *t, const char *s)
 {
-    ctext(t, t->W / 2, t->H - 1, s, 0x2a3040, HM_KEEP_BG, 0);
+    ctext(t, t->W / 2, t->H - 1, s, 0xfff0cd, HM_KEEP_BG, 0);
 }
 
 static void draw_setup(tctx *t)
@@ -1023,14 +1010,14 @@ void hm_tui_render(hm_app *app, hm_cells *g)
     t.H = g->rows;
     hm_app_clear_hits(app);
     hm_cells_clear(g, INK, 0x6fb6ef);
-    if (t.W < 40 || t.H < 14) {
+    if (t.W < 40 || t.H < HM_TUI_MIN_ROWS) {
         hm_cells_clear(g, 0xffffff, HUD_BG);
         hm_cells_text(g, 1, t.H / 2 - 1, "Kilix Hangman", GOLD, HUD_BG, HM_ATTR_BOLD);
         hm_cells_text(g, 1, t.H / 2, "Please make the window", 0xffffff, HUD_BG, 0);
         hm_cells_text(g, 1, t.H / 2 + 1, "at least 60 x 20.", 0xffffff, HUD_BG, 0);
         return;
     }
-    t.narrow = t.W < 80 || t.W < t.H * 2;
+    t.narrow = t.W < HM_TUI_MIN_COLS || t.W < t.H * 2;
     if (t.narrow) {
         t.sx = 0;
         t.sy = 1;

@@ -912,6 +912,23 @@ static void test_music_scene_choice(void)
     CHECK_EQ_U(hm_audio_scene_for(&app), HM_MUSIC_TENSE);
 }
 
+static void test_basket_wind(void)
+{
+    float x0, y0, x1, y1;
+    fresh(22);
+    hm_app_start_mode(&app, HM_MODE_CLASSIC);
+    ticks(120);
+    hm_basket_position(&app, &x0, &y0);
+    ticks(30);
+    hm_basket_position(&app, &x1, &y1);
+    CHECK(x1 != x0 && y1 != y0);
+    app.settings.reduced_motion = 1;
+    hm_basket_position(&app, &x0, &y0);
+    ticks(30);
+    hm_basket_position(&app, &x1, &y1);
+    CHECK(x1 == x0 && y1 == y0);
+}
+
 static void test_selftest(void)
 {
     hm_selftest_report r;
@@ -951,6 +968,7 @@ int main(void)
     RUN(test_sfx);
     RUN(test_music);
     RUN(test_music_scene_choice);
+    RUN(test_basket_wind);
     RUN(test_selftest);
     hm_renderer_free(&renderer);
     return test_summary("test_app");

@@ -158,7 +158,7 @@ void hm_balloon_position(unsigned slot, unsigned count, double t, float *x, floa
 uint32_t hm_balloon_color(unsigned slot)
 {
     static const uint32_t colors[HM_MAX_BALLOONS] = {
-        0xe8453c, 0xf28c28, 0x3d8ee8, 0xf6c915, 0x3dbe5b, 0x9b59d0, 0x1fb5b0, 0xee6fae, 0x8fcf3a,
+        0xcf4b30, 0xe99e3d, 0x34808a, 0xd9ad54, 0x507d69, 0x994e47, 0x367471, 0xde7951, 0x987c55,
     };
     return colors[slot % HM_MAX_BALLOONS];
 }
@@ -174,13 +174,14 @@ void hm_basket_position(const hm_app *app, float *x, float *y)
 {
     float lift = 0.0f;
     const hm_round *r = &app->game.round;
-    *x = 0.5f;
-    *y = 0.47f + (float)(0.012 * sin(app->time * 1.6));
+    double wind = app->settings.reduced_motion ? 0.0 : sin(app->time * 1.15);
+    *x = 0.5f + 0.032f * (float)wind;
+    *y = 0.45f + 0.014f * (float)(wind * wind);
     if (!hm_app_showing_play(app)) return;
     if (r->state == HM_ROUND_WON && app->round_ended_at >= 0.0)
-        lift = -0.07f * ease_out((float)(app->time - app->round_ended_at) / 1.2f);
+        lift = -0.12f * ease_out((float)(app->time - app->round_ended_at) / 1.2f);
     else if (r->state == HM_ROUND_LOST && app->round_ended_at >= 0.0)
-        lift = 0.10f * ease_out((float)(app->time - app->round_ended_at) / 2.5f);
+        lift = 0.15f * ease_out((float)(app->time - app->round_ended_at) / 2.5f);
     else if (app->round_started_at > 0.0 && app->time - app->round_started_at < 0.8)
         lift = 0.06f * (1.0f - ease_out((float)(app->time - app->round_started_at) / 0.8f));
     *y += lift;

@@ -14,6 +14,16 @@ static const char *const paths[HM_IMG_COUNT] = {
     "assets/art/cloud_a.png",      "assets/art/cloud_b.png",     "assets/art/cloud_c.png",
     "assets/art/yarn.png",         "assets/art/avatar_kilix.png", "assets/art/avatar_mochi.png",
     "assets/art/icon.png",
+    "assets/art/balloon_1.png",
+    "assets/art/balloon_2.png",
+    "assets/art/balloon_3.png",
+    "assets/art/balloon_4.png",
+    "assets/art/balloon_5.png",
+    "assets/art/balloon_6.png",
+    "assets/art/balloon_7.png",
+    "assets/art/balloon_8.png",
+    "assets/art/balloon_9.png",
+
 };
 
 const char *hm_image_path(hm_image_id id)
