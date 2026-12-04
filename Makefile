@@ -143,14 +143,14 @@ install: $(BIN)
 		$(DESTDIR)$(gamesdatadir)/assets/audio \
 		$(DESTDIR)$(docdir) $(DESTDIR)$(mandir)/man6
 	$(INSTALL) -m 0755 $(BIN) $(DESTDIR)$(bindir)/kilix-hangman
-	$(INSTALL) -m 0644 $(wildcard assets/art/*.png) assets/art/PROVENANCE.md $(DESTDIR)$(gamesdatadir)/assets/art
+	$(INSTALL) -m 0644 $(wildcard assets/art/*.png) assets/art/prompts.json assets/art/PROVENANCE.md $(DESTDIR)$(gamesdatadir)/assets/art
 	$(INSTALL) -m 0644 $(wildcard assets/audio/*.wav) assets/audio/PROVENANCE.md $(DESTDIR)$(gamesdatadir)/assets/audio
 	$(INSTALL) -m 0644 $(DOC_FILES) $(DESTDIR)$(docdir)
 	$(INSTALL) -m 0644 docs/kilix-hangman.6 $(DESTDIR)$(mandir)/man6
 
 uninstall:
 	rm -f $(DESTDIR)$(bindir)/kilix-hangman $(DESTDIR)$(mandir)/man6/kilix-hangman.6
-	rm -f $(addprefix $(DESTDIR)$(gamesdatadir)/,$(DATA_FILES) assets/art/PROVENANCE.md \
+	rm -f $(addprefix $(DESTDIR)$(gamesdatadir)/,$(DATA_FILES) assets/art/prompts.json assets/art/PROVENANCE.md \
 		assets/audio/PROVENANCE.md)
 	rm -f $(addprefix $(DESTDIR)$(docdir)/,$(notdir $(DOC_FILES)))
 	-rmdir $(DESTDIR)$(gamesdatadir)/assets/art \

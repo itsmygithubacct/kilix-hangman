@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Changed
+
+- Both editions now fly above an alpine lake. The graphical edition pairs engraved balloons and printed mountain scenery with geometric lettering, a new title menu and a paper flight board.
+- Wind sways the basket and its tethers. A miss bursts the balloon into rays and scraps. Solving the word lifts the pilot, while a loss brings the umbrella down to the lake.
+- The terminal edition draws Kilix and Mochi in colored half-blocks and fits the flight and keyboard side by side at 60 × 20 cells.
+- Headless scenes include the balloon burst and quit prompt.
+
 ### Fixed
 
 - Starting in a terminal that is still opening its tab no longer fails:

@@ -3,7 +3,7 @@
 A friendly word-guessing game for the terminal. Kilix the cat floats in a
 wicker basket under a bunch of balloons. Every wrong letter pops one. Solve the
 word before the last balloon goes, or Kilix opens an umbrella and drifts
-gently back to the meadow.
+back toward the alpine lake.
 
 ![A Classic word in progress](docs/screenshots/play.jpg)
 
@@ -33,8 +33,9 @@ gently back to the meadow.
   - streaks, scores with difficulty and streak multipliers, and a Sky Climb high-score table with initials
   - a statistics screen with a misses histogram and per-mode records
 - **Presentation.**
-  - hand-painted artwork, balloon physics, confetti, popping tiles and a gentle shake on a miss
-  - a title screen with an attract demo where Kilix plays by itself
+  - original alpine travel-print artwork, engraved balloons and a wind-swayed wicker basket
+  - a split illustrated title screen, hand-lettered capitals and a playable word board that stacks in portrait windows
+  - a pixel-art pilot and mountain skyline in the text edition
   - 19 synthesized sound effects and a calm procedural soundtrack that grows tense when you are down to two balloons
   - reduced-motion and high-contrast tile settings
 - **Fits any window.** Landscape and portrait layouts adapt live when you resize, and a friendly notice appears if the window gets too small.

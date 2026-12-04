@@ -868,6 +868,12 @@ static void draw_play(ctx *x)
         draw_tiles(x, L->px + 24.0f * L->u, y, L->pw - 48.0f * L->u, tiles_h);
         y += tiles_h + 6.0f * L->u;
     }
+    if (app->screen == HM_SCREEN_PLAY && r->state != HM_ROUND_PLAYING &&
+        app->time - app->round_ended_at > 1.0) {
+        particles(x, true);
+        result_card(x);
+        return;
+    }
     hm_fill(x->c, L->px, y - 7.0f * L->u, L->pw, L->py + L->ph - y + 5.0f * L->u,
             0xf0e2c6, 1.0f);
     /* missed letters */
@@ -929,7 +935,6 @@ static void draw_play(ctx *x)
         hm_round_rect(x->c, bx, by, bw, bh, bh * 0.5f, SHADOW, 0.75f);
         hm_font_draw_center(x->c, bx + bw * 0.5f, by + bh * 0.28f, bh * 0.44f, "DEMO - PRESS ANY KEY", GOLD, pulse, 0, 0);
     }
-    if (app->screen == HM_SCREEN_PLAY && r->state != HM_ROUND_PLAYING) result_card(x);
 }
 
 /* ---- title -------------------------------------------------------------- */
