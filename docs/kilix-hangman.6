@@ -34,7 +34,9 @@ cells in any terminal with 256 colours.
 .SH OPTIONS
 .TP
 .BI --renderer= "auto|gl|scalar|text"
-Auto (the default) tries the native window, then Kitty graphics in the
+Without a flag the game uses the saved renderer preference.
+A command-line renderer overrides it for one session.
+Auto tries the native window, then Kitty graphics in the
 terminal, then the text edition. Gl requires the window. Scalar requires
 Kitty graphics. Text forces the text edition.
 .TP

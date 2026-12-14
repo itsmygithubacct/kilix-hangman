@@ -2,6 +2,7 @@
 .DEFAULT_GOAL := all
 
 CC ?= cc
+PYTHON ?= python3
 INSTALL ?= install
 CFLAGS ?= -O2 -g
 LDFLAGS ?=
@@ -108,6 +109,7 @@ test: $(BIN) $(TEST_BINS)
 	@set -e; for t in $(TEST_BINS); do echo "== $$t"; $$t; done
 	@$(MAKE) --no-print-directory check-audio
 	@sh tests/cli.sh $(BIN)
+	$(PYTHON) tests/pty_check.py $(BIN)
 	@echo "all tests passed"
 
 test-rules: $(BUILD_DIR)/tests/test_rules

@@ -52,7 +52,7 @@ Play in [Kilix](https://github.com/itsmygithubacct/kilix) or another terminal wi
 git clone --recursive https://github.com/itsmygithubacct/kilix-hangman.git
 cd kilix-hangman
 make
-./bin/kilix-hangman          # best available renderer
+./bin/kilix-hangman          # saved renderer preference
 ./bin/kilix-hangman --text   # the text edition
 ```
 
@@ -89,7 +89,9 @@ kilix-hangman --render-test OUTPUT SCENE [--size=WxH] [--edition=graphics|text]
 kilix-hangman --list-scenes | --asset-check | --daily | --help | --version
 ```
 
-- `--renderer=auto` (the default) tries these in order and uses the first that works:
+With no renderer flag, Hangman uses the preference saved in Settings and falls back if that renderer is unavailable. Use `--renderer=` or `--text` to override the preference for one launch.
+
+- `--renderer=auto` tries these in order and uses the first that works:
   1. the native window
   2. Kitty graphics in the terminal
   3. the text edition
@@ -119,7 +121,7 @@ Menus use the arrows and Enter, the mouse wheel, or the d-pad. See
 ## Development
 
 ```sh
-make test                     # rules, app and CLI suites, plus an audio drift check
+make test                     # rules, app, CLI, terminal restore and audio checks
 make sanitize                 # the same under ASan and UBSan
 make test-clang               # clang with -Werror
 make generate-audio           # re-render assets/audio from src/sfx.c
@@ -130,7 +132,8 @@ make test-install             # staged install, asset check and uninstall
 - The game builds on the [Kilix Game SDK](third_party/kilix-game-sdk). It is pinned as a submodule; set `KILIX_GAME_SDK_DIR` to build against another checkout.
 - The rules tests cover scoring, hints, every mode and the daily rotation.
 - The app tests drive whole sessions through the input router: menus, overlays, saves, mouse clicks in both editions and many window sizes.
-- `packaging/kilix-content.json` describes the game for the Kilix content catalog.
+- The terminal restore test needs Python 3. It also checks saving to a linked data directory.
+- `packaging/kilix-content.json` describes a standalone build. Kilix uses the launch mode and revision in the installed Kilix Content catalog.
 
 Install with `make install` (`PREFIX=/usr/local` by default, `DESTDIR` for
 staging). That installs the binary, the assets, the docs and the

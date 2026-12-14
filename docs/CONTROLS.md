@@ -3,6 +3,10 @@
 Every screen works with the keyboard, the mouse or a gamepad, and you can mix
 them freely.
 
+The game remembers the renderer you select in Settings. Launch with
+`--renderer=auto`, `--renderer=scalar`, `--renderer=gl` or `--text` to override
+that preference for the current session.
+
 ## While guessing
 
 | Action | Keyboard | Mouse | Gamepad |

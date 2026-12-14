@@ -11,6 +11,8 @@
 
 ### Fixed
 
+- The game can load and save progress when `~/.local/share` is a symlink.
+
 - Starting in a terminal that is still opening its tab no longer fails:
   the graphics probe waits three seconds and runs once more when the
   reply comes late, so `kilix games play` reaches the title screen.
