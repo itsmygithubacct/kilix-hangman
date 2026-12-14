@@ -11,6 +11,7 @@
 
 ### Fixed
 
+- Connecting a controller no longer changes the selected row. Unplugging it stops stick repeat and clears its button state.
 - The game can load and save progress when `~/.local/share` is a symlink.
 
 - Starting in a terminal that is still opening its tab no longer fails:

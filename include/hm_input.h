@@ -14,8 +14,8 @@
 typedef struct hm_input_router {
     kittyin_gamepads pads;
     bool pads_ready;
-    bool pad_button[16];
-    int16_t pad_axis[8];
+    bool pad_button[KITTYIN_GAMEPAD_CAPACITY][16];
+    unsigned repeat_pad;
     double repeat_timer;      /* stick auto-repeat */
     int repeat_action;        /* -1 none */
 } hm_input_router;

@@ -18,6 +18,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#ifdef __linux__
+#include <linux/joystick.h>
+#endif
 
 #define DAY_2026_12_02 335L
 
@@ -546,6 +549,44 @@ static void test_effects_and_cues(void)
 
 /* ---- input routing --------------------------------------------------------- */
 
+#ifdef __linux__
+/* Feed the same connection snapshots and input changes as a Linux joystick. */
+static void pad_report(int fd, uint8_t type, uint8_t control, int16_t value)
+{
+    const struct js_event report = {0, value, type, control};
+    CHECK(write(fd, &report, sizeof report) == (ssize_t)sizeof report);
+}
+
+static void test_pad_connection(void)
+{
+    static hm_input_router r;
+    int fd[2];
+    if (pipe(fd) != 0) {
+        CHECK(false);
+        return;
+    }
+    fresh(13);
+    hm_input_router_init(&r, true);
+    CHECK(kittyin_gamepads_set_directory(&r.pads, "/nonexistent-test-pads"));
+    CHECK(kittyin_gamepads_attach_fd(&r.pads, 0, fd[0], "test controller", 8, 12));
+    pad_report(fd[1], JS_EVENT_BUTTON | JS_EVENT_INIT, 0, 1);
+    pad_report(fd[1], JS_EVENT_AXIS | JS_EVENT_INIT, 1, -32767);
+    hm_input_step(&r, &app, 0.01, 0);
+    CHECK(app.screen == HM_SCREEN_TITLE && app.title_row == 0);
+    CHECK(r.repeat_action == -1);
+    pad_report(fd[1], JS_EVENT_AXIS, 1, 32767);
+    hm_input_step(&r, &app, 0.01, 10);
+    CHECK_EQ_U(app.title_row, 1);
+    CHECK(r.repeat_action == HM_ACT_DOWN);
+    close(fd[1]);
+    hm_input_step(&r, &app, 0.01, 20);
+    hm_input_step(&r, &app, 0.5, 520);
+    CHECK_EQ_U(app.title_row, 1);
+    CHECK(r.repeat_action == -1);
+    hm_input_router_close(&r);
+}
+#endif
+
 static void test_input_router(void)
 {
     hm_input_router r;
@@ -957,6 +998,9 @@ int main(void)
     RUN(test_climb_record_flow);
     RUN(test_attract_demo);
     RUN(test_effects_and_cues);
+#ifdef __linux__
+    RUN(test_pad_connection);
+#endif
     RUN(test_input_router);
     RUN(test_graphics_clicks);
     RUN(test_graphics_sizes);

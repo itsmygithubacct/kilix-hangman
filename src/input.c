@@ -84,12 +84,11 @@ hm_action hm_input_map_pad(const hm_app *app, unsigned button)
     }
 }
 
-static void pad_axis(hm_input_router *r, hm_app *app, unsigned axis, int16_t value)
+static void pad_axis(hm_input_router *r, hm_app *app, unsigned pad, unsigned axis, int16_t value)
 {
     int dir;
     hm_action a;
     if (axis >= 8u) return;
-    r->pad_axis[axis] = value;
     if (axis == 2u || axis == 5u) return;   /* analog triggers */
     dir = value < -16000 ? -1 : value > 16000 ? 1 : 0;
     if (axis == 1u || axis == 7u) a = dir < 0 ? HM_ACT_UP : HM_ACT_DOWN;
@@ -97,11 +96,12 @@ static void pad_axis(hm_input_router *r, hm_app *app, unsigned axis, int16_t val
     if (dir == 0) {
         if (r->repeat_action >= 0) {
             bool same_axis = (axis == 1u || axis == 7u) == (r->repeat_action == HM_ACT_UP || r->repeat_action == HM_ACT_DOWN);
-            if (same_axis) r->repeat_action = -1;
+            if (same_axis && r->repeat_pad == pad) r->repeat_action = -1;
         }
         return;
     }
-    if (r->repeat_action == (int)a) return;
+    if (r->repeat_action == (int)a && r->repeat_pad == pad) return;
+    r->repeat_pad = pad;
     r->repeat_action = (int)a;
     r->repeat_timer = STICK_DELAY;
     hm_app_action(app, a);
@@ -109,30 +109,34 @@ static void pad_axis(hm_input_router *r, hm_app *app, unsigned axis, int16_t val
 
 void hm_input_step(hm_input_router *r, hm_app *app, double seconds, int64_t now_ms)
 {
-    if (r->repeat_action >= 0) {
-        r->repeat_timer -= seconds;
-        if (r->repeat_timer <= 0.0) {
-            r->repeat_timer = STICK_REPEAT;
-            hm_app_action(app, (hm_action)r->repeat_action);
-        }
-    }
     if (r->pads_ready) {
         kittyin_gamepad_event e;
         kittyin_gamepads_poll(&r->pads, now_ms);
         while (kittyin_gamepads_next(&r->pads, &e)) {
-            if (e.kind == KITTYIN_GAMEPAD_BUTTON) {
+            if (e.initial || e.gamepad >= KITTYIN_GAMEPAD_CAPACITY) continue;
+            if (e.kind == KITTYIN_GAMEPAD_DISCONNECTED) {
+                memset(r->pad_button[e.gamepad], 0, sizeof r->pad_button[e.gamepad]);
+                if (r->repeat_pad == e.gamepad) r->repeat_action = -1;
+            } else if (e.kind == KITTYIN_GAMEPAD_BUTTON) {
                 bool down = e.value != 0;
                 if (e.control < 16u) {
-                    if (r->pad_button[e.control] == down) continue;
-                    r->pad_button[e.control] = down;
+                    if (r->pad_button[e.gamepad][e.control] == down) continue;
+                    r->pad_button[e.gamepad][e.control] = down;
                 }
                 if (down) {
                     hm_action a = hm_input_map_pad(app, e.control);
                     if (a < HM_ACT_COUNT) hm_app_action(app, a);
                 }
             } else if (e.kind == KITTYIN_GAMEPAD_AXIS) {
-                pad_axis(r, app, e.control, e.value);
+                pad_axis(r, app, e.gamepad, e.control, e.value);
             }
+        }
+    }
+    if (r->repeat_action >= 0) {
+        r->repeat_timer -= seconds;
+        if (r->repeat_timer <= 0.0) {
+            r->repeat_timer = STICK_REPEAT;
+            hm_app_action(app, (hm_action)r->repeat_action);
         }
     }
 }
