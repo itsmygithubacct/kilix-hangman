@@ -112,7 +112,7 @@ and high scores live in `$XDG_DATA_HOME/kilix-hangman`, which is normally
 | Continue after a word | Enter | Click the button | A |
 | Pause menu | Esc | Right click | Start |
 | Help | ? or F1 | | Select |
-| Quit | Ctrl+Q | | |
+| Request quit, then confirm | Ctrl+Q or Ctrl+C | | |
 
 Menus use the arrows and Enter, the mouse wheel, or the d-pad. See
 [docs/CONTROLS.md](docs/CONTROLS.md) for every binding and

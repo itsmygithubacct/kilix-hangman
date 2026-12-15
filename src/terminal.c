@@ -39,6 +39,13 @@ static void term_event(kilix_game_host *host, void *user, const kittyin_event *e
     if (e->kind == KITTYIN_EVENT_KEY) {
         const kittykb_event *k = &e->data.key;
         if (k->action == KITTYKB_ACTION_RELEASE) return;
+        if (kittyts_is_interrupt(k) || k->key == 17u ||
+            ((k->modifiers & KITTYKB_MOD_CTRL) &&
+             (kittykb_event_matches_key(k, 'q') || kittykb_event_matches_key(k, 'Q')))) {
+            /* A held shortcut must not confirm its own quit prompt. */
+            if (k->action == KITTYKB_ACTION_PRESS) hm_app_action(app, HM_ACT_QUIT);
+            return;
+        }
         hm_input_key(&t->router, app, k->key, k->text_length ? k->text[0] : 0u, k->modifiers);
     } else if (e->kind == KITTYIN_EVENT_MOUSE) {
         const kittyin_mouse_event *m = &e->data.mouse;

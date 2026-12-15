@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1 - 2026-12-15
+
+### Fixed
+
+- The terminal recognizes Ctrl+Q and Ctrl+C on non-Latin layouts. A held
+  shortcut now opens the quit prompt only once. Release and press again
+  to confirm, or use the menu.
+- Inline graphics stay aligned when the terminal is resized mid-frame.
+
 ## 1.1.0 - 2026-12-14
 
 ### Changed
