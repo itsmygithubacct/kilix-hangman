@@ -39,7 +39,10 @@ static void term_event(kilix_game_host *host, void *user, const kittyin_event *e
     if (e->kind == KITTYIN_EVENT_KEY) {
         const kittykb_event *k = &e->data.key;
         if (k->action == KITTYKB_ACTION_RELEASE) return;
-        if (kittyts_is_interrupt(k) || k->key == 17u ||
+        if (kittyts_is_interrupt(k)) return;
+        if (k->action == KITTYKB_ACTION_REPEAT &&
+            (k->key == KITTYKB_KEY_ESCAPE || k->key == 27u)) return;
+        if (k->key == 17u ||
             ((k->modifiers & KITTYKB_MOD_CTRL) &&
              (kittykb_event_matches_key(k, 'q') || kittykb_event_matches_key(k, 'Q')))) {
             /* A held shortcut must not confirm its own quit prompt. */

@@ -26,8 +26,12 @@ RESTORE = {
 
 QUIT_KEYS = {
     "Ctrl+Q": b"\x11",
-    "Ctrl+C": b"\x03",
     "base-layout Ctrl+Q": b"\x1b[1081::113;5:1u\x1b[1081::113;5:3u",
+}
+
+IGNORED_KEYS = {
+    "Ctrl+C": b"\x03",
+    "hold Ctrl+C": b"\x1b[99;5:1u\x1b[99;5:2u\x1b[99;5:3u",
     "base-layout Ctrl+C": b"\x1b[1089::99;5:1u\x1b[1089::99;5:3u",
 }
 
@@ -52,15 +56,21 @@ def exercise(binary, action, home):
                         raise RuntimeError(f"{action} timed out, requested quit={sent}")
                     if confirm_at is not None and time.monotonic() >= confirm_at:
                         if game.poll() is not None:
-                            raise RuntimeError("a key repeat confirmed the quit prompt")
-                        os.write(master, QUIT_KEYS["base-layout Ctrl+C"])
+                            raise RuntimeError(f"{action} closed the game before confirmation")
+                        if action in IGNORED_KEYS:
+                            os.write(master, QUIT_KEYS["Ctrl+Q"] * 2)
+                        else:
+                            os.write(master, QUIT_KEYS["base-layout Ctrl+Q"])
                         confirm_at = None
                     if select.select([master], [], [], 0.05)[0]:
                         output.extend(os.read(master, 65536))
                         # The first chunk with m=1 announces more image data.
                         if not sent and re.search(rb"\x1b_G[^;\x1b]*m=1[^;\x1b]*;", output):
-                            if action == "hold Ctrl+C":
-                                os.write(master, b"\x1b[99;5:1u\x1b[99;5:2u\x1b[99;5:3u")
+                            if action in IGNORED_KEYS:
+                                os.write(master, IGNORED_KEYS[action] * 2)
+                                confirm_at = time.monotonic() + 0.5
+                            elif action == "hold Ctrl+Q":
+                                os.write(master, b"\x1b[113;5:1u\x1b[113;5:2u\x1b[113;5:3u")
                                 confirm_at = time.monotonic() + 0.5
                             elif action in QUIT_KEYS:
                                 os.write(master, QUIT_KEYS[action] * 2)  # request and confirm
@@ -75,7 +85,7 @@ def exercise(binary, action, home):
                 if game.poll() is None:
                     game.kill()
             if confirm_at is not None:
-                raise RuntimeError("a key repeat confirmed the quit prompt")
+                raise RuntimeError(f"{action} closed the game before confirmation")
             if not sent or game.returncode:
                 raise RuntimeError(f"{action} exit={game.returncode}, sent={sent}, tail={output[-180:]!r}")
         if original != termios.tcgetattr(slave):
@@ -101,7 +111,7 @@ def exercise(binary, action, home):
 
 
 if __name__ == "__main__":
-    for action in (*QUIT_KEYS, "hold Ctrl+C", "SIGINT", "SIGTERM"):
+    for action in (*QUIT_KEYS, *IGNORED_KEYS, "hold Ctrl+Q", "SIGINT", "SIGTERM"):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
             (home / "data").mkdir(mode=0o700)

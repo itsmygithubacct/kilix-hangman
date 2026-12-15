@@ -597,6 +597,9 @@ static void test_input_router(void)
     CHECK_EQ_U(hm_input_map_key(13, 0), HM_ACT_CONFIRM);
     CHECK_EQ_U(hm_input_map_key(127, 0), HM_ACT_ERASE);
     CHECK_EQ_U(hm_input_map_key('q', KITTYKB_MOD_CTRL), HM_ACT_QUIT);
+    CHECK_EQ_U(hm_input_map_key('c', KITTYKB_MOD_CTRL), HM_ACT_COUNT);
+    CHECK_EQ_U(hm_input_map_key('C', KITTYKB_MOD_CTRL), HM_ACT_COUNT);
+    CHECK_EQ_U(hm_input_map_key(3, 0), HM_ACT_COUNT);
     CHECK_EQ_U(hm_input_map_key(17, 0), HM_ACT_QUIT);
     CHECK_EQ_U(hm_input_map_key(KITTYKB_KEY_F1, 0), HM_ACT_HELP);
     CHECK_EQ_U(hm_input_map_key('q', 0), HM_ACT_COUNT);   /* plain q is a guess */
@@ -612,6 +615,18 @@ static void test_input_router(void)
     /* Ctrl+letter never guesses */
     hm_input_key(&r, &app, 'w', 'w', KITTYKB_MOD_CTRL);
     CHECK(!(app.game.round.guessed & (1u << ('W' - 'A'))));
+    hm_input_key(&r, &app, 'c', 'c', KITTYKB_MOD_CTRL);
+    hm_input_key(&r, &app, 3u, 0, 0);
+    CHECK(!(app.game.round.guessed & (1u << ('C' - 'A'))));
+    CHECK(!app.quit && app.overlay == HM_OVERLAY_NONE);
+    hm_input_key(&r, &app, KITTYKB_KEY_ESCAPE, 0, 0);
+    CHECK_EQ_U(app.overlay, HM_OVERLAY_PAUSE);
+    hm_input_key(&r, &app, 'C', 'C', KITTYKB_MOD_CTRL);
+    CHECK_EQ_U(app.overlay, HM_OVERLAY_PAUSE);
+    hm_input_key(&r, &app, KITTYKB_KEY_ESCAPE, 0, 0);
+    CHECK_EQ_U(app.overlay, HM_OVERLAY_NONE);
+    hm_input_key(&r, &app, 'c', 'c', 0);
+    CHECK(app.game.round.guessed & (1u << ('C' - 'A')));
     hm_input_key(&r, &app, 'q', 'q', KITTYKB_MOD_CTRL);
     CHECK_EQ_U(app.overlay, HM_OVERLAY_CONFIRM_QUIT);
     hm_input_click(&r, &app, 3, 0, 0);   /* right click backs out */

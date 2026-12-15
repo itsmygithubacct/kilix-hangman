@@ -20,7 +20,7 @@ that preference for the current session.
 | Back to the menu, after a result | Esc | Click the button | B |
 | Pause menu | Esc | Right click | Start |
 | Help | ? or F1 | | Select |
-| Quit (asks first; press again to quit at once) | Ctrl+Q or Ctrl+C | | |
+| Quit (asks first; press again to quit at once) | Ctrl+Q | | |
 
 The keyboard layout on screen can be QWERTY or alphabetical (Settings).
 
@@ -54,6 +54,7 @@ to move between the three. Enter signs the table.
 
 ## Quitting
 
-Ctrl+Q or Ctrl+C asks whether to quit, with *Keep playing* selected. Press
-either again, or choose *Quit*, to leave. Progress is saved after every word,
-so nothing is lost.
+Esc opens the pause menu during a round. Ctrl+Q asks whether to quit, with
+*Keep playing* selected. Press Ctrl+Q again or choose *Quit* to leave.
+Ctrl+C does nothing in graphical play. In text mode (`--text`) it also
+opens the quit prompt. Progress is saved after every word.

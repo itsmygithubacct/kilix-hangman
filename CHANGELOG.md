@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2 - 2026-12-15
+
+### Changed
+
+- Esc opens the pause menu during a round, even if you hold the key.
+- In graphical play, Ctrl+C no longer brings up the quit prompt or enters
+  a guess. Use Ctrl+Q or the menu to quit. Text mode keeps both shortcuts.
+
 ## 1.1.1 - 2026-12-15
 
 ### Fixed

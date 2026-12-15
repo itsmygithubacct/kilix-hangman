@@ -7,7 +7,7 @@
 
 hm_action hm_input_map_key(uint32_t key, uint32_t mods)
 {
-    if ((mods & KITTYKB_MOD_CTRL) && (key == 'q' || key == 'Q' || key == 'c' || key == 'C')) return HM_ACT_QUIT;
+    if ((mods & KITTYKB_MOD_CTRL) && (key == 'q' || key == 'Q')) return HM_ACT_QUIT;
     switch (key) {
     case KITTYKB_KEY_UP: return HM_ACT_UP;
     case KITTYKB_KEY_DOWN: return HM_ACT_DOWN;
@@ -23,7 +23,6 @@ hm_action hm_input_map_key(uint32_t key, uint32_t mods)
     case 8: case 127: return HM_ACT_ERASE;
     case 9: return HM_ACT_TOGGLE;
     case 17: return HM_ACT_QUIT;   /* legacy Ctrl+Q */
-    case 3: return HM_ACT_QUIT;    /* legacy Ctrl+C */
     default: return HM_ACT_COUNT;
     }
 }
@@ -52,7 +51,7 @@ void hm_input_key(hm_input_router *r, hm_app *app, uint32_t key, uint32_t text, 
         hm_app_action(app, a);
         return;
     }
-    if (mods & (KITTYKB_MOD_CTRL | KITTYKB_MOD_ALT)) return;
+    if (key == 3u || (mods & (KITTYKB_MOD_CTRL | KITTYKB_MOD_ALT))) return;
     if (!text && key >= 32 && key < 127) text = key;
     if (text >= 32 && text < 127) hm_app_char(app, text);
 }

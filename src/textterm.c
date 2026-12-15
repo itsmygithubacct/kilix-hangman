@@ -147,6 +147,11 @@ int hm_text_run(hm_session *session)
             if (e.kind == KITTYIN_EVENT_KEY) {
                 const kittykb_event *k = &e.data.key;
                 if (k->action == KITTYKB_ACTION_RELEASE) continue;
+                if (k->key == 3u || ((k->modifiers & KITTYKB_MOD_CTRL) &&
+                                     (k->key == 'c' || k->key == 'C'))) {
+                    hm_app_action(app, HM_ACT_QUIT);
+                    continue;
+                }
                 hm_input_key(&router, app, k->key, k->text_length ? k->text[0] : 0u, k->modifiers);
             } else if (e.kind == KITTYIN_EVENT_MOUSE) {
                 const kittyin_mouse_event *m = &e.data.mouse;
