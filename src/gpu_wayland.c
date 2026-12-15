@@ -9,6 +9,7 @@
 #include "hm_session.h"
 
 #include "xdg-shell-client-protocol.h"
+#include "kilix_game_wayland.h"
 
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
@@ -29,6 +30,7 @@ typedef struct gpu {
     hm_input_router router;
     struct wl_display *display;
     struct wl_registry *registry;
+    kilix_game_outputs outputs;
     struct wl_compositor *compositor;
     struct xdg_wm_base *wm_base;
     struct wl_seat *seat;
@@ -99,10 +101,10 @@ static void tl_close(void *data, struct xdg_toplevel *t)
 }
 static void tl_bounds(void *data, struct xdg_toplevel *t, int32_t w, int32_t h)
 {
-    (void)data;
+    gpu *g = data;
     (void)t;
-    (void)w;
-    (void)h;
+    g->outputs.bound_width = w;
+    g->outputs.bound_height = h;
 }
 static void tl_caps(void *data, struct xdg_toplevel *t, struct wl_array *caps)
 {
@@ -316,8 +318,12 @@ static void reg_global(void *data, struct wl_registry *r, uint32_t name, const c
     if (strcmp(iface, wl_compositor_interface.name) == 0) {
         g->compositor = wl_registry_bind(r, name, &wl_compositor_interface, version < 4u ? version : 4u);
     } else if (strcmp(iface, xdg_wm_base_interface.name) == 0) {
-        g->wm_base = wl_registry_bind(r, name, &xdg_wm_base_interface, 1);
+        uint32_t supported = (uint32_t)xdg_wm_base_interface.version;
+        g->wm_base = wl_registry_bind(r, name, &xdg_wm_base_interface,
+                                      version < supported ? version : supported);
         xdg_wm_base_add_listener(g->wm_base, &wm_listener, g);
+    } else if (strcmp(iface, wl_output_interface.name) == 0) {
+        kilix_game_output_bind(&g->outputs, r, name, version);
     } else if (strcmp(iface, wl_seat_interface.name) == 0 && !g->seat) {
         g->seat = wl_registry_bind(r, name, &wl_seat_interface, version < 5u ? version : 5u);
         wl_seat_add_listener(g->seat, &seat_listener, g);
@@ -325,9 +331,9 @@ static void reg_global(void *data, struct wl_registry *r, uint32_t name, const c
 }
 static void reg_remove(void *data, struct wl_registry *r, uint32_t name)
 {
-    (void)data;
+    gpu *g = data;
     (void)r;
-    (void)name;
+    kilix_game_output_remove(&g->outputs, name);
 }
 static const struct wl_registry_listener reg_listener = {reg_global, reg_remove};
 
@@ -435,6 +441,7 @@ static void teardown(gpu *g)
     if (g->seat) wl_seat_destroy(g->seat);
     if (g->wm_base) xdg_wm_base_destroy(g->wm_base);
     if (g->compositor) wl_compositor_destroy(g->compositor);
+    kilix_game_outputs_finish(&g->outputs);
     if (g->registry) wl_registry_destroy(g->registry);
     if (g->xkb_state) xkb_state_unref(g->xkb_state);
     if (g->keymap) xkb_keymap_unref(g->keymap);
@@ -455,7 +462,7 @@ static bool open_window(gpu *g)
     if (!g->display) return false;
     g->registry = wl_display_get_registry(g->display);
     wl_registry_add_listener(g->registry, &reg_listener, g);
-    wl_display_roundtrip(g->display);
+    if (wl_display_roundtrip(g->display) < 0) return false;
     if (!g->compositor || !g->wm_base) return false;
     g->xkb = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
     g->surface = wl_compositor_create_surface(g->compositor);
@@ -469,8 +476,12 @@ static bool open_window(gpu *g)
     wl_surface_commit(g->surface);
     while (!g->configured && wl_display_dispatch(g->display) >= 0) {
     }
+    if (!g->configured) return false;
     g->width = g->pending_w > 0 ? g->pending_w : 1600;
     g->height = g->pending_h > 0 ? g->pending_h : 900;
+    if (!g->pending_w && !g->pending_h)
+        kilix_game_initial_size(&g->outputs, 480, 320, &g->width, &g->height);
+    kilix_game_outputs_finish(&g->outputs);
     g->egl_display = eglGetDisplay((EGLNativeDisplayType)g->display);
     if (g->egl_display == EGL_NO_DISPLAY || !eglInitialize(g->egl_display, NULL, NULL)) return false;
     if (!eglBindAPI(EGL_OPENGL_ES_API)) return false;

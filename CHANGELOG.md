@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-14
 
 ### Changed
 
@@ -11,12 +11,16 @@
 
 ### Fixed
 
+- When Wayland leaves the window size to the game, the first window fits
+  the logical display, including on scaled and rotated screens.
+- A normal exit no longer sends redundant graphics resets to Kitty.
+  Interrupted frames still receive a recovery sequence.
 - Connecting a controller no longer changes the selected row. Unplugging it stops stick repeat and clears its button state.
 - The game can load and save progress when `~/.local/share` is a symlink.
-
-- Starting in a terminal that is still opening its tab no longer fails:
-  the graphics probe waits three seconds and runs once more when the
-  reply comes late, so `kilix games play` reaches the title screen.
+- The graphics probe waits three seconds and retries once when a new
+  terminal tab is slow to respond.
+- Quitting with Ctrl+Q, SIGINT or SIGTERM saves settings and restores
+  terminal input, the cursor and the screen before the process exits.
 
 ## 1.0.0 - 2026-12-02
 

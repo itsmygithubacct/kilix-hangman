@@ -3,7 +3,7 @@
   "id": "kilix-hangman",
   "name": "Kilix Hangman",
   "summary": "A friendly balloon word game: guess the word before Kilix the cat runs out of balloons. Classic packs, Sky Climb, a daily word and two players.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "launch": {
     "mode": "terminal",
     "executable": "bin/kilix-hangman",
